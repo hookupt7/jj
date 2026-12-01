@@ -79,3 +79,25 @@ The small round button on cards is now an arrow link to the same page (no quick-
 `public/js/quick.js` (drawer) is still bundled for any `[data-quick-view]` trigger; its link reads "Details →".
 Mobile product page (<760px) is compacted so colour swatches, sizes, size guide and Add to bag sit above the fold
 (stage ~30vh, breadcrumb/kicker hidden, swatches + sizes in one swipeable row, key facts moved below the buy row).
+
+## Bag + checkout (cart-flow round)
+Files: `public/js/cart.js` (bag state, drawer, WhatsApp bag message), `public/js/pages/checkout.js`, `public/js/pages/success.js`,
+`server/views/pages/checkout.html`, `public/css/bag.css` (all bag/checkout styling, loaded after store.css),
+`server/lib/countries.js`, checkout routes in `server/routes/api.js`, `server/shopify/orders.js`.
+- Live mode is `CHECKOUT_MODE=draft_order`: bag -> /checkout form -> Shopify Draft Order -> success page -> "Confirm on WhatsApp".
+  `shopify` mode (Storefront cartCreate -> Shopify checkout) also tested locally with a stubbed checkout URL.
+- Bag drawer ("Bag", not "Cart"): staggered entrance, sweep on the item just added, qty tick, count-up totals, remove with
+  5s Undo, header badge bump + aria label with count, checkout button shows the total, "Or order on WhatsApp" link
+  (prefilled with every line + subtotal), empty state with drawn sigil. Bag persists in localStorage (`eos:cart:v1`),
+  syncs across tabs and on iOS back/forward cache. Prices/stock re-checked on open (`/api/cart/validate`).
+- Checkout: country select (Nigeria first, then popular, then A-Z). Nigeria = state select + Nigerian phone; elsewhere =
+  region + postcode + phone with country code (server `v.phoneAny`). International delivery zone uses
+  `settings.shipping.international` (admin > Shipping & payment, new field; empty = fee confirmed on WhatsApp).
+  Delivery details saved on the device (`eos:checkout:v1`, no payment data). Collapsible "Your bag" summary on mobile.
+  Errors: field errors shake + scroll into view; sold out (409) marks the line and offers "Edit your bag"; offline,
+  server failure and rate limit show a WhatsApp fallback with the bag prefilled. Track page accepts international numbers.
+- iOS: inputs are 16px (no zoom on focus); bag/checkout buttons keep their colour after a tap (no sticky hover).
+- Local test without touching Shopify: `/workspace/eos-tools/cartdev.js` (real server, Shopify GraphQL mocked, catalogue
+  read from the live site; `MODE=shopify` for Shopify mode; `POST /__mock {"fail":"soldout"|"server"}`), then
+  `cartflow.js`, `carterr.js`, `cartshop.js` (Playwright WebKit iPhone 13). `cartflow.js` against the live URL stops
+  before Place order. Never place test orders on the live store: every order creates a real Draft Order + customer.

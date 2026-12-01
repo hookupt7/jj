@@ -805,6 +805,7 @@ async function viewShipping() {
         <label class="field"><span>Lagos (\u20A6)</span><input name="lagos" inputmode="decimal" value="${fee(s.shipping.lagos)}" placeholder="not set"></label>
         <label class="field"><span>South West: Ogun, Oyo, Osun, Ondo, Ekiti (\u20A6)</span><input name="southWest" inputmode="decimal" value="${fee(s.shipping.southWest)}" placeholder="not set"></label>
         <label class="field"><span>All other states + FCT (\u20A6)</span><input name="other" inputmode="decimal" value="${fee(s.shipping.other)}" placeholder="not set"></label>
+        <label class="field"><span>International, outside Nigeria (\u20A6, leave empty to quote on WhatsApp)</span><input name="international" inputmode="decimal" value="${fee(s.shipping.international)}" placeholder="not set"></label>
         <label class="field"><span>Delivery note</span><input name="shipNote" maxlength="300" value="${esc(s.shipping.note)}"></label></div>
       <div class="card"><div class="card__h"><h2>Payment instructions</h2></div>
         <label class="field"><span>Shown at checkout, on the success page and in the FAQ</span><textarea name="payment" rows="6" maxlength="1500">${esc(s.payment.instructions)}</textarea></label>
@@ -827,7 +828,7 @@ async function viewShipping() {
     e.preventDefault();
     const rows = $$('tr', sg).map((tr) => Object.fromEntries($$('[data-k]', tr).map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.size);
     saveSettings({
-      shipping: { lagos: f.lagos.value, southWest: f.southWest.value, other: f.other.value, note: f.shipNote.value },
+      shipping: { lagos: f.lagos.value, southWest: f.southWest.value, other: f.other.value, international: f.international.value, note: f.shipNote.value },
       payment: { instructions: f.payment.value }, policies: { returns: f.returns.value },
       sizeGuide: { unit: f.unit.value, note: f.sgNote.value, rows },
     }, $('[type="submit"]', f));

@@ -22,7 +22,7 @@ const DEFAULTS = Object.freeze({
   sections: {},
   featured: { title: 'Featured', productHandles: [], collectionHandle: '' }, // drives the shop's "Featured" order
   drop: { enabled: false, title: 'The next drop', dateISO: null, productHandle: '', note: '' },
-  shipping: { lagos: null, southWest: null, other: null, note: 'Delivery anywhere in Nigeria.' },
+  shipping: { lagos: null, southWest: null, other: null, international: null, note: 'Delivery anywhere in Nigeria.' },
   payment: {
     instructions: 'Payment details are confirmed on WhatsApp. Once you place your order, tap "Confirm on WhatsApp" and we will send the account to pay into and confirm your delivery fee. Your order is held for you while we confirm.',
   },
@@ -91,6 +91,7 @@ function normalise(s) {
       lagos: v.money(o.shipping.lagos, 'Lagos fee'),
       southWest: v.money(o.shipping.southWest, 'South West fee'),
       other: v.money(o.shipping.other, 'Other states fee'),
+      international: v.money(o.shipping.international, 'International fee'),
       note: v.str(o.shipping.note, 'shipping note', { max: 300 }),
     },
     payment: { instructions: v.text(o.payment.instructions, 'payment instructions', { max: 1500 }) || DEFAULTS.payment.instructions },
