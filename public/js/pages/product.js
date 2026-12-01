@@ -9,7 +9,7 @@ import { openModal } from '../ui.js';
 import { sizeGuideFor, waOrderHref, notifyHtml, bindNotify } from '../buy.js';
 import { bindViewer, stageHtml, wasDrag } from '../viewer.js';
 import { productKind, kindPage } from '../kind.js';
-import { stageImg, stageUrl, colourIndex, imagesForColour, viewLabel, swatchCss } from '../media.js';
+import { stageImg, stageUrl, corsAttr, colourIndex, imagesForColour, viewLabel, swatchCss } from '../media.js';
 import { selection } from '../variants.js';
 
 const S = boot.settings || {};
@@ -269,7 +269,7 @@ function focusPanel(root, p, k, page) {
 function zoom(im) {
   const z = document.createElement('div');
   z.className = 'zoomer'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Zoomed image');
-  z.innerHTML = `<img src="${esc(stageUrl(im.src, 1280))}" alt="${esc(im.alt || '')}"><button class="icon-btn" type="button" aria-label="Close zoom"><svg><use href="#i-close"/></svg></button>`;
+  z.innerHTML = `<img src="${esc(stageUrl(im.src, 1280))}" alt="${esc(im.alt || '')}"${corsAttr(im.src)}><button class="icon-btn" type="button" aria-label="Close zoom"><svg><use href="#i-close"/></svg></button>`;
   const close = () => { z.remove(); document.body.classList.remove('is-locked'); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   z.addEventListener('click', close); document.addEventListener('keydown', key);

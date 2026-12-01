@@ -3,13 +3,16 @@
 import { esc } from './core.js';
 
 const isShopify = (src) => /cdn\.shopify\.com|shopifycdn/.test(src || '');
+/** crossorigin for /api/img images: it can redirect to the Shopify CDN (CORS *), which keeps the canvas readable.
+ *  Server-side preloads (server/routes/pages.js) carry the same attribute so the browser reuses them. */
+export const corsAttr = (src) => (isShopify(src) ? ' crossorigin="anonymous"' : '');
 export const stageUrl = (src, w = 720) => (isShopify(src) ? `/api/img?w=${w}&src=${encodeURIComponent(src)}` : src);
 export const stageSrcset = (src, widths = [360, 540, 720, 960, 1280]) => (isShopify(src) ? widths.map((w) => `${stageUrl(src, w)} ${w}w`).join(', ') : '');
 
 export function stageImg(img, { w = 720, sizes = '50vw', cls = '', lazy = true, alt = '', priority = false } = {}) {
   if (!img) return '';
   const ss = stageSrcset(img.src);
-  return `<img class="${cls}" src="${esc(stageUrl(img.src, w))}"${ss ? ` srcset="${esc(ss)}" sizes="${esc(sizes)}"` : ''} alt="${esc(alt || img.alt || '')}" width="${img.w || 1000}" height="${img.h || 1000}" loading="${lazy ? 'lazy' : 'eager'}" decoding="async" draggable="false"${priority ? ' fetchpriority="high"' : ''}>`;
+  return `<img class="${cls}" src="${esc(stageUrl(img.src, w))}"${ss ? ` srcset="${esc(ss)}" sizes="${esc(sizes)}"` : ''} alt="${esc(alt || img.alt || '')}" width="${img.w || 1000}" height="${img.h || 1000}" loading="${lazy ? 'lazy' : 'eager'}" decoding="async" draggable="false"${isShopify(img.src) ? ' crossorigin="anonymous"' : ''}${priority ? ' fetchpriority="high"' : ''}>`;
 }
 
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');

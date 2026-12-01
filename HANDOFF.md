@@ -119,6 +119,10 @@ Files: `public/js/cart.js` (bag state, drawer, WhatsApp bag message), `public/js
   `public/js/pages/shop.js` when the query key matches), the result count and category tabs are in the HTML (no
   layout shift), and the first two card images are preloaded with the same srcset/sizes as the cards. If the card
   markup's image choice or sizes change in `cards.js`, update `CARD_SIZES`/the image pick there too.
+- `/api/img` images carry `crossorigin="anonymous"` (`corsAttr` in `public/js/media.js`; stage images, search,
+  bag lines, product zoom) and so do the server preloads for them, so when `/api/img` falls back with a 302 to the
+  Shopify CDN (CORS *) the colour/background check in `tagStageImages` can still read the canvas. Any new <img> or
+  preload of an /api/img URL must use the same attribute or the browser downloads it twice.
 - Gate word "EOS" is a `<p>` (same classes, same look) so every page has one `<h1>`.
 - Search results use the cutout thumbnail (`/api/img?w=200`), overlay background is solid.
 - iOS: `boot.js` adds `maximum-scale=1` to the viewport on iPhone/iPad only, so focusing a small field (sort,

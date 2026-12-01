@@ -38,7 +38,7 @@ async function shopInitial(req, collection) {
       const img = (p.images || [])[Number.isInteger(ci[c0]) ? ci[c0] : 0];
       if (!img || !/cdn\.shopify\.com|shopifycdn/.test(img.src)) return '';
       const set = [360, 540, 720, 960, 1280].map((w) => `${stageUrl(img.src, w)} ${w}w`).join(', ');
-      return `<link rel="preload" as="image" href="${esc(stageUrl(img.src, 720))}" imagesrcset="${esc(set)}" imagesizes="${esc(CARD_SIZES)}" fetchpriority="high">`;
+      return `<link rel="preload" as="image" href="${esc(stageUrl(img.src, 720))}" imagesrcset="${esc(set)}" imagesizes="${esc(CARD_SIZES)}" fetchpriority="high" crossorigin="anonymous">`;
     }).join('\n');
     // Count + category tabs in the HTML too, so nothing above the grid jumps when the script fills them in.
     const types = (r.facets && r.facets.types) || [];
@@ -124,7 +124,7 @@ router.get('/product/:handle', safe(async (req, res, next) => {
       // Must match the gallery's first <img> (public/js/media.js stageImg) so the browser reuses the preload.
       const isShop = /cdn\.shopify\.com/.test(first.src);
       const u = (w) => (isShop ? `/api/img?w=${w}&src=${encodeURIComponent(first.src)}` : first.src);
-      headExtra += `<link rel="preload" as="image" href="${esc(u(960))}"${isShop ? ` imagesrcset="${esc([360, 540, 720, 960, 1280].map((w) => `${u(w)} ${w}w`).join(', '))}" imagesizes="(min-width:1000px) 52vw, 100vw"` : ''} fetchpriority="high">`;
+      headExtra += `<link rel="preload" as="image" href="${esc(u(960))}"${isShop ? ` imagesrcset="${esc([360, 540, 720, 960, 1280].map((w) => `${u(w)} ${w}w`).join(', '))}" imagesizes="(min-width:1000px) 52vw, 100vw"` : ''} fetchpriority="high"${isShop ? ' crossorigin="anonymous"' : ''}>`;
     }
   }
   await render(req, res, 'product', {

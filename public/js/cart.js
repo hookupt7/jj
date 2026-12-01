@@ -1,6 +1,6 @@
 // Cart (localStorage), drawer, wishlist and recently viewed.
 import { $, $$, api, boot, esc, ngn, store, toast, lockScroll, trapFocus, waLink } from './core.js';
-import { stageUrl } from './media.js';
+import { stageUrl, corsAttr } from './media.js';
 
 const KEY = 'eos:cart:v1';
 const listeners = new Set();
@@ -115,7 +115,7 @@ export function closeDrawer() {
 export function lineItemHtml(l, { editable = true, index = 0 } = {}) {
   const max = l.max === null || l.max === undefined ? 20 : Math.min(20, l.max);
   return `<div class="line-item${l.variantId === justAdded ? ' is-new' : ''}${l.unavailable ? ' is-off' : ''}" data-line="${esc(l.variantId)}" style="--i:${index}">
-    <a class="line-item__media" href="/product/${esc(l.handle)}" tabindex="-1" aria-hidden="true">${l.image ? `<img class="line-item__img" src="${esc(stageUrl(l.image, 360))}" alt="" width="84" height="105" decoding="async">` : '<span class="line-item__img"></span>'}</a>
+    <a class="line-item__media" href="/product/${esc(l.handle)}" tabindex="-1" aria-hidden="true">${l.image ? `<img class="line-item__img" src="${esc(stageUrl(l.image, 360))}" alt="" width="84" height="105" decoding="async"${corsAttr(l.image)}>` : '<span class="line-item__img"></span>'}</a>
     <div class="line-item__info">
       <div class="line-item__top"><div><a class="line-item__t" href="/product/${esc(l.handle)}">${esc(l.title)}</a>${l.variantTitle ? `<div class="line-item__v">${esc(l.variantTitle)}</div>` : ''}</div>
       <span class="line-item__p" data-line-price>${ngn(l.price * l.quantity)}</span></div>

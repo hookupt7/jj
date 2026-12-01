@@ -3,7 +3,7 @@ import { $, $$, api, boot, esc, ngn, priceRange, imgUrl, srcset, toast, lockScro
 import { cart, openDrawer } from './cart.js';
 import { cardData } from './cards.js';
 import { sizeGuideHtml, waOrderHref, notifyHtml, bindNotify } from './buy.js';
-import { stageUrl } from './media.js';
+import { stageUrl, corsAttr } from './media.js';
 
 export function header() {
   const h = $('.site-header'); if (!h) return;
@@ -64,7 +64,7 @@ export function search() {
     try {
       const r = await api(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
       out.innerHTML = r.items.length
-        ? r.items.map((p) => `<a class="search-item" href="/product/${esc(p.handle)}">${p.images[0] ? `<img src="${esc(stageUrl(p.images[0].src, 200))}" alt="" width="64" height="80" decoding="async">` : '<span class="ph"></span>'}<span><span class="search-item__t">${esc(p.title)}</span><br><span class="search-item__m">${esc(p.type || '')}</span></span><span>${p.compareAt ? `<s>${ngn(p.compareAt)}</s> ` : ''}${priceRange(p)}</span></a>`).join('') + (r.total > r.items.length ? `<p class="search__hint" style="margin-top:20px"><a class="link-arrow" href="/shop?q=${encodeURIComponent(q)}">All ${r.total} results <svg><use href="#i-arrow"/></svg></a></p>` : '')
+        ? r.items.map((p) => `<a class="search-item" href="/product/${esc(p.handle)}">${p.images[0] ? `<img src="${esc(stageUrl(p.images[0].src, 200))}" alt="" width="64" height="80" decoding="async"${corsAttr(p.images[0].src)}>` : '<span class="ph"></span>'}<span><span class="search-item__t">${esc(p.title)}</span><br><span class="search-item__m">${esc(p.type || '')}</span></span><span>${p.compareAt ? `<s>${ngn(p.compareAt)}</s> ` : ''}${priceRange(p)}</span></a>`).join('') + (r.total > r.items.length ? `<p class="search__hint" style="margin-top:20px"><a class="link-arrow" href="/shop?q=${encodeURIComponent(q)}">All ${r.total} results <svg><use href="#i-arrow"/></svg></a></p>` : '')
         : `<p class="search__hint">Nothing answers to \u201C${esc(q)}\u201D.</p>${quick.replace('<p class="search__hint">Search by name, type or colour.</p>', '')}`;
     } catch (e) {
       if (e.name === 'AbortError') return;
