@@ -234,7 +234,8 @@ function glance(p, k, page) {
   const ncol = (p.colours || []).length;
   const sizeLabel = { footwear: 'EU sizes', headwear: 'Fit', jewelry: 'Size', bag: 'Size', bottoms: 'Waist sizes', apparel: 'Sizes', soft: 'Sizes', accessory: 'Size' }[page.layout] || 'Sizes';
   items.push(['Category', p.type || k.label]);
-  if (sizeSpan(p)) items.push([sizeLabel, page.layout === 'footwear' ? sizeSpan(p).replace(/EU\s*/gi, '') : sizeSpan(p)]);
+  const eu = (p.sizes || []).length && p.sizes.every((x) => /^EU\s*/i.test(x));
+  if (sizeSpan(p)) items.push([eu && page.layout !== 'footwear' ? `${sizeLabel} (EU)` : sizeLabel, page.layout === 'footwear' || eu ? sizeSpan(p).replace(/EU\s*/gi, '') : sizeSpan(p)]);
   if (ncol > 1) items.push(['Colourways', String(ncol)]);
   if (hasTag(p, /^hand ?made$/i)) items.push(['Craft', 'Handmade']);
   else if (hasTag(p, /made to order/i)) items.push(['Made', 'To order']);
