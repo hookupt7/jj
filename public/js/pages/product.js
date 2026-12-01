@@ -2,7 +2,7 @@
 // footwear on a plinth, bottoms laid flat, tops on a hanger, bags standing,
 // headwear and jewellery on a pedestal.
 import { $, $$, api, boot, esc, ngn, toast, notConfigured } from '../core.js';
-import { cart, wishlist, recent, openDrawer } from '../cart.js';
+import { cart, wishlist, openDrawer } from '../cart.js';
 import { productCard, summonState, baseHtml, bindCardSwatches, liveCards } from '../cards.js';
 import { reveals } from '../fx.js';
 import { openModal } from '../ui.js';
@@ -21,16 +21,14 @@ function shippingCopy() {
   return `<p>We deliver anywhere in Nigeria.</p><ul class="pdp__rates">${rows}</ul>${sh.note ? `<p>${esc(sh.note)}</p>` : ''}${S.policies && S.policies.returns ? `<p>${esc(S.policies.returns)}</p>` : ''}<p><a class="u-link" href="/shipping-returns">Shipping &amp; returns policy</a></p>`;
 }
 
-const hasTag = (p, re) => (p.tags || []).some((t) => re.test(t));
 const sizeSpan = (p) => (p.sizes && p.sizes.length > 1 ? `${p.sizes[0]} \u2013 ${p.sizes[p.sizes.length - 1]}` : (p.sizes && p.sizes[0]) || '');
 
 // Facts for the floating glass cards, taken only from Shopify data.
 function facts(p) {
   const out = [];
-  if (hasTag(p, /^hand ?made$/i)) out.push(['Handmade', 'Sewn by hand']);
-  if (hasTag(p, /made to order/i)) out.push(['Made to order', 'Produced for you']);
   if ((p.colours || []).length > 1) out.push([`${p.colours.length} colourways`, 'Tap a colour to switch']);
-  if (sizeSpan(p)) out.push(['Sizes', sizeSpan(p)]);
+  const sp = sizeSpan(p);
+  if (sp) out.push([/EU/i.test(sp) ? `EU ${sp.replace(/EU\s*/gi, '')}` : sp, 'Sizes available']);
   return out.slice(0, 3);
 }
 
@@ -50,7 +48,6 @@ export default async function product() {
   const k = productKind(p);
   const page = kindPage(k.kind);
   Object.assign(root.dataset, { kind: k.kind, display: k.display, layout: page.layout });
-  recent.push(p.handle);
   const crumb = $('[data-crumb-title]', root); if (crumb) crumb.textContent = p.title;
 
   const url = new URLSearchParams(location.search);
@@ -59,7 +56,7 @@ export default async function product() {
 
   /* ---------- stage ---------- */
   box.innerHTML = `${stageHtml({ kind: k.kind, display: k.display, base: baseHtml(k.display), cls: 'vw--pdp' })}
-    <div class="pdp__facts" aria-hidden="true">${facts(p).map(([a, b], i) => `<span class="glass" style="--n:${i}"><b>${esc(a)}</b><small>${esc(b)}</small></span>`).join('')}</div>
+    ${facts(p).length ? `<div class="pdp__facts" aria-hidden="true">${facts(p).map(([a, b], i) => `<span class="glass" style="--n:${i}"><b>${esc(a)}</b><small>${esc(b)}</small></span>`).join('')}</div>` : ''}
     <button class="pdp__nav pdp__nav--prev" type="button" data-step="-1" aria-label="Previous image"><svg><use href="#i-arrow"/></svg></button>
     <button class="pdp__nav pdp__nav--next" type="button" data-step="1" aria-label="Next image"><svg><use href="#i-arrow"/></svg></button>
     <span class="pdp__count" data-count></span>`;
@@ -142,7 +139,7 @@ export default async function product() {
     else if (!p.available) { st.textContent = 'Sold out'; st.classList.add('is-out'); }
     else if (v && !v.available) { st.textContent = 'Sold out in this option'; st.classList.add('is-out'); }
     else if (v && v.stock !== null && v.stock <= 3) { st.textContent = `Only ${v.stock} left`; st.classList.add('is-low'); }
-    else st.textContent = hasTag(p, /made to order/i) ? 'Available \u00B7 made to order' : 'In stock';
+    else st.textContent = 'In stock';
     $$('[data-colour]', info).forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.colour === s.colour())); b.classList.toggle('is-out', !s.canBuy(s.colourOpt.name, b.dataset.colour)); });
     $$('[data-size]', info).forEach((b) => { const ok = s.canBuy(s.sizeOpt.name, b.dataset.size); b.setAttribute('aria-checked', String(b.dataset.size === s.size())); b.classList.toggle('is-out', !ok); b.setAttribute('aria-disabled', String(!ok)); });
     $$('[data-other]', info).forEach((b) => b.setAttribute('aria-checked', String(s.sel[b.dataset.other] === b.dataset.val)));
@@ -213,17 +210,10 @@ export default async function product() {
   /* ---------- category panel ---------- */
   focusPanel(root, p, k, page);
 
-  /* ---------- related + recently viewed ---------- */
+  /* ---------- related ---------- */
   if (data.related && data.related.length) {
     $('[data-related-grid]', root).innerHTML = data.related.map((x, i) => productCard(x, { index: i })).join('');
     $('[data-related]', root).hidden = false;
-  }
-  const rv = recent.list().filter((h) => h !== p.handle).slice(0, 4);
-  if (rv.length) {
-    try {
-      const r = await api(`/api/products?handles=${encodeURIComponent(rv.join(','))}`);
-      if (r.items.length) { $('[data-recent-grid]', root).innerHTML = r.items.map((x, i) => productCard(x, { index: i })).join(''); $('[data-recent]', root).hidden = false; }
-    } catch (_) { /* optional */ }
   }
   reveals(root); liveCards(root);
 }
@@ -237,8 +227,6 @@ function glance(p, k, page) {
   const eu = (p.sizes || []).length && p.sizes.every((x) => /^EU\s*/i.test(x));
   if (sizeSpan(p)) items.push([eu && page.layout !== 'footwear' ? `${sizeLabel} (EU)` : sizeLabel, page.layout === 'footwear' || eu ? sizeSpan(p).replace(/EU\s*/gi, '') : sizeSpan(p)]);
   if (ncol > 1) items.push(['Colourways', String(ncol)]);
-  if (hasTag(p, /^hand ?made$/i)) items.push(['Craft', 'Handmade']);
-  else if (hasTag(p, /made to order/i)) items.push(['Made', 'To order']);
   return `<ul class="glance glance--${page.layout}">${items.slice(0, 4).map(([a, b]) => `<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>`;
 }
 

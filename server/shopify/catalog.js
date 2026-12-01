@@ -6,6 +6,11 @@ const { gql, paginate, numericId } = require('./client');
 const { sanitize, stripTags } = require('../lib/html');
 const promo = require('../lib/promo');
 
+// Owner rule: no "Handmade" / "Made to order" wording anywhere on the site, even if it is in Shopify copy or tags.
+const CRAFT = /\b(sewn by hand|hand[\s-]?made|hand[\s-]?sewn|made[\s-]to[\s-]order)\b/i;
+const CRAFT_SENTENCE = /[^.!?<>]*\b(?:sewn by hand|hand[\s-]?made|hand[\s-]?sewn|made[\s-]to[\s-]order)\b[^.!?<>]*[.!?]?\s*/gi;
+const noCraft = (html) => String(html || '').replace(CRAFT_SENTENCE, '').replace(/<p>\s*<\/p>/gi, '').trim();
+
 const TTL = config.catalogCacheSeconds;
 
 const PRODUCT_FIELDS = `
@@ -97,10 +102,10 @@ function mapProduct(p) {
     gid: p.id,
     handle: p.handle,
     title: p.title,
-    descriptionHtml: sanitize(p.descriptionHtml),
-    excerpt: stripTags(p.descriptionHtml).slice(0, 220),
+    descriptionHtml: noCraft(sanitize(p.descriptionHtml)),
+    excerpt: stripTags(noCraft(p.descriptionHtml)).slice(0, 220),
     type: p.productType || '',
-    tags: (p.tags || []).filter((t) => !/^eos-(hidden|kind:)/i.test(t) && !promo.isInternalTag(t)),
+    tags: (p.tags || []).filter((t) => !/^eos-(hidden|kind:)/i.test(t) && !promo.isInternalTag(t) && !CRAFT.test(t)),
     hidden: (p.tags || []).some((t) => /^eos-hidden$/i.test(t)),
     kind: ((p.tags || []).find((t) => /^eos-kind:/i.test(t)) || '').slice(9).toLowerCase() || null,
     createdAt: p.createdAt,
@@ -118,7 +123,7 @@ function mapProduct(p) {
     colourImages,
     variants,
     collections: p.collections.nodes.map((c) => c.handle),
-    seo: { title: (p.seo && p.seo.title) || '', description: (p.seo && p.seo.description) || '' },
+    seo: { title: (p.seo && p.seo.title) || '', description: noCraft((p.seo && p.seo.description) || '') },
     drop,
   };
 }
@@ -158,7 +163,7 @@ async function allCollections() {
       const fallback = items.find((p) => p.images.length);
       return {
         id: numericId(c.id), gid: c.id, handle: c.handle, title: c.title,
-        descriptionHtml: sanitize(c.descriptionHtml), excerpt: stripTags(c.descriptionHtml).slice(0, 200),
+        descriptionHtml: noCraft(sanitize(c.descriptionHtml)), excerpt: stripTags(noCraft(c.descriptionHtml)).slice(0, 200),
         image: c.image ? { src: c.image.url, alt: c.image.altText || c.title, w: c.image.width, h: c.image.height }
           : fallback ? fallback.images[0] : null,
         count: items.length,

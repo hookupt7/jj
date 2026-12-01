@@ -56,7 +56,7 @@ const ITEMS = [
     image: 'some-love-be-cursed.webp',
     colour: 'Washed grey',
     createdAt: '2026-10-26T20:00:00.000Z',
-    description: 'Washed grey oversized tee with a black collar and a frayed raw hem. A horned figure with a shadow behind it, IT’S US across the chest, some love be cursed in red script, and sigils on both sleeves. Sewn by hand and made to order.',
+    description: 'Washed grey oversized tee with a black collar and a frayed raw hem. A horned figure with a shadow behind it, IT’S US across the chest, some love be cursed in red script, and sigils on both sleeves.',
   }),
   product({
     handle: 'kill-or-be-killed',
@@ -65,7 +65,7 @@ const ITEMS = [
     image: 'kill-or-be-killed.webp',
     colour: 'White',
     createdAt: '2026-10-26T19:00:00.000Z',
-    description: 'White ringer tee with red trim and a raw hem. A spiked, faceless figure on the front with KILL OR BE KILLED lettered beside it. Sewn by hand and made to order.',
+    description: 'White ringer tee with red trim and a raw hem. A spiked, faceless figure on the front with KILL OR BE KILLED lettered beside it.',
   }),
 ];
 
@@ -79,8 +79,8 @@ function collections() {
     gid: 'gid://eos/DemoCollection/drop-001',
     handle: 'drop-001',
     title: 'Drop 001',
-    descriptionHtml: '<p>The opening drop. Limited pieces, sewn by hand.</p>',
-    excerpt: 'The opening drop. Limited pieces, sewn by hand.',
+    descriptionHtml: '<p>The opening drop. Limited pieces.</p>',
+    excerpt: 'The opening drop. Limited pieces.',
     image: ITEMS[0].images[0],
     count: ITEMS.length,
     seo: { title: 'Drop 001', description: 'The first cut.' },

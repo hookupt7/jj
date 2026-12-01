@@ -1,7 +1,6 @@
 import { $, $$, api, boot, esc, ngn, colourCss, debounce, lockScroll, trapFocus, notConfigured } from '../core.js';
 import { productCard, summonState, skeletonCards, bindCardSwatches, liveCards } from '../cards.js';
 import { reveals } from '../fx.js';
-import { recent } from '../cart.js';
 
 const LIST_KEYS = ['type', 'size', 'colour'];
 const parse = () => {
@@ -25,21 +24,8 @@ const toQuery = (st, extra = {}) => {
   return u.toString();
 };
 
-async function recentlyViewed() {
-  const sec = $('[data-recent]'); if (!sec) return;
-  const handles = recent.list().slice(0, 4);
-  if (!handles.length) return;
-  try {
-    const r = await api(`/api/products?handles=${encodeURIComponent(handles.join(','))}`);
-    if (!r.items.length) return;
-    $('[data-recent-grid]', sec).innerHTML = r.items.map((x, i) => productCard(x, { index: i })).join('');
-    sec.hidden = false; reveals(sec); liveCards(sec);
-  } catch (_) { /* optional row */ }
-}
-
 export default function shop() {
   bindCardSwatches();
-  recentlyViewed();
   const root = $('[data-shop]'); if (!root) return;
   const collection = root.dataset.collection || '';
   const grid = $('[data-grid]', root); const pag = $('[data-pagination]', root);

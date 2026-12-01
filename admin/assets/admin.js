@@ -391,7 +391,7 @@ async function viewProduct(id) {
       <div class="card"><div class="card__h"><h2>Drop &amp; pre-order</h2></div>
         <div class="switches">${sw('preorder', P.drop.preorder, 'Pre-order (sell before stock arrives)')}</div>
         <label class="field" style="margin-top:14px"><span>Drop date (WAT)</span><input type="datetime-local" name="dropAt" value="${toWat(P.drop.dropAt)}"></label>
-        <label class="field"><span>Note shown on the product</span><input name="dropNote" maxlength="200" value="${esc(P.drop.note || '')}" placeholder="e.g. Made to order. Ships in the second week of the drop."></label>
+        <label class="field"><span>Note shown on the product</span><input name="dropNote" maxlength="200" value="${esc(P.drop.note || '')}" placeholder="e.g. Ships in the second week of the drop."></label>
         <p class="muted" style="font-size:12px;margin:6px 0 0">With a drop date and Pre-order off, the piece shows a countdown and cannot be bought until then. With Pre-order on, the date is the ship date and it sells now.</p>
       </div>
     </div>

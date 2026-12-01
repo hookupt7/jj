@@ -1,4 +1,4 @@
-// Cart (localStorage), drawer, wishlist and recently viewed.
+// Cart (localStorage), drawer and wishlist.
 import { $, $$, api, boot, esc, ngn, store, toast, lockScroll, trapFocus, waLink } from './core.js';
 import { stageUrl, corsAttr } from './media.js';
 
@@ -54,7 +54,7 @@ export const cart = {
   },
 };
 
-/* ---------- wishlist + recently viewed ---------- */
+/* ---------- wishlist ---------- */
 const WKEY = 'eos:wish:v1';
 let wish = store.get(WKEY, []);
 export const wishlist = {
@@ -66,10 +66,8 @@ export const wishlist = {
     return wish.includes(h);
   },
 };
-export const recent = {
-  list: () => store.get('eos:recent:v1', []),
-  push(h) { store.set('eos:recent:v1', [h, ...recent.list().filter((x) => x !== h)].slice(0, 12)); },
-};
+// Recently viewed was removed (owner request); clear what older visits stored.
+try { localStorage.removeItem('eos:recent:v1'); } catch (_) { /* private mode */ }
 
 let lastCount = null;
 function updateBadges() {

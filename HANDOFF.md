@@ -206,3 +206,12 @@ Everything is driven by plain Shopify data, so the owner runs it from the Shopif
 7. **Drop with countdown**: Products -> the piece -> Tags -> add `eos-drop:2026-12-24T20:00` (Lagos time). Remove the
    tag (or let the time pass) to open it. Or /admin product -> Drop date with Pre-order off.
 8. **Restock / WhatsApp list**: Shopify app -> Customers -> filter by tag `notify:<product-handle>` or `whatsapp-optin`.
+
+## Owner rule (t36u): no "Handmade" / "Made to order", no "Recently viewed"
+- No Handmade / Made to order / Sewn by hand labels anywhere: the product page glass cards, key facts and stock line no
+  longer read those tags. The server (`noCraft` + tag filter in `server/shopify/catalog.js`) strips any sentence with
+  that wording from product/collection descriptions, excerpts and SEO descriptions, and drops such tags, so Shopify copy
+  can keep them without them showing. Demo copy and the admin placeholder were cleaned too.
+- The product page glass cards now show only colourways and the size range; the card area is not rendered when empty.
+- Recently viewed removed everywhere (product + shop markup, `recent` store in `cart.js`, shop.js loader). Old
+  `eos:recent:v1` localStorage is cleared on load. Related products stay.
