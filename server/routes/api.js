@@ -12,6 +12,8 @@ const rateLimit = require('../lib/rateLimit');
 const { STATES } = require('../lib/nigeria');
 const { COUNTRY_CODES } = require('../lib/countries');
 const { cutout } = require('../lib/cutout');
+const promos = require('../shopify/promos');
+const { isLocked, slugify } = require('../lib/promo');
 
 const router = express.Router();
 const formLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
@@ -47,6 +49,7 @@ router.get('/products', ah(async (req, res) => {
     collection: q.collection ? v.handle(q.collection, 'collection') : '',
     handles: q.handles ? v.list(q.handles, 'handles', { max: 24 }) : null,
     available: v.bool(q.available), sale: v.bool(q.sale),
+    collab: q.collab ? slugify(v.str(q.collab, 'collab', { max: 60 })) : '',
   };
   const r = await catalog.query(params, s.featured.productHandles);
   publicCache(res);
@@ -60,6 +63,7 @@ router.get('/products/:handle', ah(async (req, res) => {
   const all = await catalog.allProducts();
   publicCache(res);
   const { gid, ...pub } = p;
+  pub.drop = { ...p.drop, locked: isLocked(p.drop) };
   res.json({ product: pub, related: catalog.related(all, p).map(catalog.card) });
 }));
 
@@ -94,6 +98,47 @@ router.get('/collections/:handle', ah(async (req, res) => {
   res.json({ collection: pub });
 }));
 
+// Brand collaborations (product tag collab:<Brand>, or a collection whose handle starts with collab-).
+router.get('/collabs', ah(async (req, res) => {
+  publicCache(res, 60);
+  res.json({ items: (await catalog.collabs()).map(({ story, seo, ...c }) => c) });
+}));
+router.get('/collabs/:slug', ah(async (req, res) => {
+  const slug = slugify(v.str(req.params.slug, 'collab', { max: 60 }));
+  const c = (await catalog.collabs()).find((x) => x.slug === slug);
+  if (!c) throw new AppError('NOT_FOUND', 'No such collaboration.', 404);
+  const all = await catalog.allProducts();
+  publicCache(res, 60);
+  res.json({ collab: c, items: all.filter((p) => p.collab && p.collab.slug === slug).map(catalog.card) });
+}));
+
+// Automatic promos running now (shown in the bag; they apply by themselves at checkout).
+router.get('/promos', ah(async (req, res) => {
+  let automatic = [];
+  try { automatic = await promos.activeAutomatic(); } catch (e) { console.warn('[promos]', e.message); }
+  publicCache(res, 60);
+  res.json({ automatic });
+}));
+
+// Discount code check for the bag. With lines, Shopify also prices the order (draftOrderCalculate).
+const codeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 40, message: 'Too many tries. Wait a few minutes and try again.' });
+router.post('/discount/check', codeLimiter, ah(async (req, res) => {
+  const b = req.body || {};
+  const code = v.str(b.code, 'discount code', { required: true, max: 60, pattern: /^[A-Za-z0-9_\-]+$/ });
+  const info = await promos.checkCode(code);
+  let quote = null;
+  if (info.valid && Array.isArray(b.lines) && b.lines.length) {
+    try { quote = await orders.quote({ lines: b.lines, discountCode: code, stateCode: null }, await settings.get()); } catch (_) { quote = null; }
+  }
+  const applied = quote ? !quote.discountRejected : info.valid;
+  const msg = !info.valid
+    ? ({ expired: 'That code has expired.', scheduled: 'That code is not active yet.', inactive: 'That code is not active.' })[info.reason] || 'That code does not exist.'
+    : !applied ? (info.minimum && info.minimum.subtotal ? `Spend ${'\u20A6'}${info.minimum.subtotal.toLocaleString('en-NG')} or more to use this code.`
+      : info.minimum && info.minimum.quantity ? `Add ${info.minimum.quantity} or more pieces to use this code.` : 'That code does not apply to the pieces in your bag.')
+      : info.summary || 'Code applied.';
+  res.json({ code: code.toUpperCase(), valid: info.valid, applied, message: msg, summary: info.summary || '', freeShipping: Boolean(info.freeShipping), discount: quote ? quote.discount : null, total: quote ? quote.total : null });
+}));
+
 router.get('/search', ah(async (req, res) => {
   const q = v.str(req.query.q, 'q', { max: 80 });
   if (!q) return res.json({ items: [] });
@@ -117,7 +162,7 @@ router.post('/cart/validate', formLimiter, ah(async (req, res) => {
   const out = lines.map((l) => {
     for (const p of all) {
       const vr = p.variants.find((x) => x.id === l.variantId);
-      if (vr) return { variantId: vr.id, price: vr.price, available: vr.available || Boolean(p.drop && p.drop.preorder), stock: p.drop && p.drop.preorder ? null : vr.stock };
+      if (vr) return { variantId: vr.id, price: vr.price, available: !isLocked(p.drop) && (vr.available || Boolean(p.drop && p.drop.preorder)), stock: p.drop && p.drop.preorder ? null : vr.stock, locked: isLocked(p.drop) || undefined };
     }
     return { variantId: l.variantId, gone: true };
   });
@@ -175,17 +220,30 @@ router.post('/checkout/shopify', checkoutLimiter, ah(async (req, res) => {
 router.post('/newsletter', formLimiter, ah(async (req, res) => {
   const b = req.body || {};
   if (b.website) return res.json({ ok: true });
+  const source = v.str(b.source, 'source', { max: 30 }) || 'site';
+  if (b.whatsapp && !b.email) {
+    const phone = customers.phoneIntl(v.str(b.whatsapp, 'WhatsApp number', { max: 24, required: true }));
+    if (!phone) throw new AppError('VALIDATION', 'Enter your WhatsApp number with its country code, e.g. +234 803 123 4567.', 422, { field: 'whatsapp' });
+    const r = await customers.whatsappOptIn(phone, { source });
+    return res.json({ ok: true, already: r.already });
+  }
   const email = v.email(b.email);
-  const r = await customers.subscribe(email, v.str(b.source, 'source', { max: 30 }) || 'site');
+  const r = await customers.subscribe(email, source);
   res.json({ ok: true, already: r.already });
 }));
 
 router.post('/notify', formLimiter, ah(async (req, res) => {
   const b = req.body || {};
   if (b.website) return res.json({ ok: true });
-  const email = v.email(b.email);
   const handle = v.handle(b.handle);
   const variant = v.str(b.variant, 'variant', { max: 60 });
+  if (b.whatsapp && !b.email) {
+    const phone = customers.phoneIntl(v.str(b.whatsapp, 'WhatsApp number', { max: 24, required: true }));
+    if (!phone) throw new AppError('VALIDATION', 'Enter your WhatsApp number with its country code, e.g. +234 803 123 4567.', 422, { field: 'whatsapp' });
+    await customers.whatsappOptIn(phone, { source: 'restock', handle, variant, marketing: false });
+    return res.json({ ok: true });
+  }
+  const email = v.email(b.email);
   await customers.notify(email, handle, variant);
   res.json({ ok: true });
 }));

@@ -4,6 +4,7 @@ const config = require('../config');
 const cache = require('../lib/cache');
 const { gql, paginate, numericId } = require('./client');
 const { sanitize, stripTags } = require('../lib/html');
+const promo = require('../lib/promo');
 
 const TTL = config.catalogCacheSeconds;
 
@@ -19,7 +20,7 @@ const PRODUCT_FIELDS = `
     inventoryItem { tracked }
     media(first: 1) { nodes { ... on MediaImage { image { url } } } }
   } }
-  collections(first: 8) { nodes { handle title } }
+  collections(first: 8) { nodes { handle title dropAt: metafield(namespace: "eos", key: "drop_at") { value } } }
   drop: metafield(namespace: "eos", key: "drop") { value }
 `;
 
@@ -87,6 +88,9 @@ function mapProduct(p) {
   const compareAt = variants.reduce((m, x) => (x.compareAt && x.compareAt > m ? x.compareAt : m), 0) || null;
   const totalStock = variants.every((x) => x.stock === null) ? null : variants.reduce((s, x) => s + (x.stock || 0), 0);
   const drop = parseDrop(p.drop && p.drop.value);
+  const cols = p.collections.nodes.map((c) => ({ handle: c.handle, title: c.title, dropAt: c.dropAt && c.dropAt.value }));
+  drop.dropAt = promo.dropAtOf(p.tags || [], cols) || drop.dropAt || null;
+  const collab = promo.collabOf(p.tags || [], cols);
   const colourImages = colourOpt ? colourImageMap(colourOpt, variants, images) : {};
   return {
     id: numericId(p.id),
@@ -96,13 +100,15 @@ function mapProduct(p) {
     descriptionHtml: sanitize(p.descriptionHtml),
     excerpt: stripTags(p.descriptionHtml).slice(0, 220),
     type: p.productType || '',
-    tags: (p.tags || []).filter((t) => !/^eos-(hidden|kind:)/i.test(t)),
+    tags: (p.tags || []).filter((t) => !/^eos-(hidden|kind:)/i.test(t) && !promo.isInternalTag(t)),
     hidden: (p.tags || []).some((t) => /^eos-hidden$/i.test(t)),
     kind: ((p.tags || []).find((t) => /^eos-kind:/i.test(t)) || '').slice(9).toLowerCase() || null,
     createdAt: p.createdAt,
     price, maxPrice,
     compareAt: compareAt && compareAt > price ? compareAt : null,
     onSale: variants.some((x) => x.compareAt),
+    salePct: promo.salePctOf(variants),
+    collab,
     available: variants.some((x) => x.available),
     totalStock,
     images,
@@ -143,6 +149,7 @@ async function allCollections() {
       gql(`{ collections(first: 100, sortKey: TITLE) { nodes {
         id handle title descriptionHtml updatedAt image { url altText width height }
         seo { title description } sortOrder
+        dropAt: metafield(namespace: "eos", key: "drop_at") { value }
       } } }`),
       allProducts(),
     ]);
@@ -156,6 +163,8 @@ async function allCollections() {
           : fallback ? fallback.images[0] : null,
         count: items.length,
         seo: c.seo,
+        collab: promo.COLLAB_COLLECTION.test(c.handle) ? promo.slugify(c.handle.slice(7)) : null,
+        dropAt: promo.parseWhen(c.dropAt && c.dropAt.value),
       };
     }).filter((c) => c.count > 0);
   });
@@ -216,6 +225,7 @@ async function query(params = {}, featuredHandles = []) {
   if (params.max != null) list = list.filter((p) => p.price <= params.max);
   if (params.available) list = list.filter((p) => p.available);
   if (params.sale) list = list.filter((p) => p.onSale);
+  if (params.collab) list = list.filter((p) => p.collab && p.collab.slug === params.collab);
 
   const sort = params.sort || 'featured';
   const byNew = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
@@ -245,10 +255,32 @@ function card(p) {
   return {
     handle: p.handle, title: p.title, type: p.type, kind: p.kind || null, tags: p.tags || [], price: p.price, maxPrice: p.maxPrice, compareAt: p.compareAt,
     onSale: p.onSale, available: p.available, images: p.images.slice(0, 10), sizes: p.sizes, colours: p.colours, colourImages: p.colourImages || {},
-    drop: p.drop, createdAt: p.createdAt,
+    salePct: p.salePct || 0, collab: p.collab || null,
+    drop: { ...p.drop, locked: promo.isLocked(p.drop) }, createdAt: p.createdAt,
     quick: p.variants.length === 1 ? { id: p.variants[0].id, available: p.variants[0].available, stock: p.variants[0].stock } : null,
   };
 }
 
+/** Brand collaborations: every collab tag / collab- collection, with its story collection when there is one. */
+async function collabs() {
+  const [products, collections] = await Promise.all([allProducts(), allCollections().catch(() => [])]);
+  const map = new Map();
+  for (const p of products) {
+    if (!p.collab) continue;
+    const e = map.get(p.collab.slug) || { slug: p.collab.slug, name: p.collab.name, count: 0, image: null };
+    e.count += 1; if (!e.image && p.images[0]) e.image = p.images[0];
+    map.set(p.collab.slug, e);
+  }
+  for (const c of collections) {
+    if (!c.collab) continue;
+    const e = map.get(c.collab) || { slug: c.collab, name: c.title, count: 0, image: null };
+    e.name = c.title.replace(/^\s*EOS\s*[x\u00D7]\s*/i, '').replace(/\s*[x\u00D7]\s*EOS\s*$/i, '').trim() || e.name;
+    e.story = c.descriptionHtml; e.excerpt = c.excerpt; e.collection = c.handle; e.seo = c.seo;
+    if (c.image) e.image = c.image;
+    map.set(c.collab, e);
+  }
+  return [...map.values()].filter((e) => e.count > 0).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 const invalidate = () => cache.del('catalog:');
-module.exports = { allProducts, productByHandle, allCollections, query, related, card, invalidate, isSize, isColour, sizeRank };
+module.exports = { collabs, allProducts, productByHandle, allCollections, query, related, card, invalidate, isSize, isColour, sizeRank };

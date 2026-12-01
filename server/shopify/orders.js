@@ -2,6 +2,7 @@
 const { gql, checkUserErrors, numericId } = require('./client');
 const catalog = require('./catalog');
 const { AppError } = require('../lib/errors');
+const { isLocked } = require('../lib/promo');
 const { zoneFor, ZONE_LABELS, byCode } = require('../lib/nigeria');
 const { nameOf } = require('../lib/countries');
 
@@ -34,6 +35,7 @@ async function resolveLines(lines) {
     for (const p of all) { const vr = p.variants.find((x) => x.id === variantId); if (vr) { product = p; variant = vr; break; } }
     if (!variant) throw new AppError('UNAVAILABLE', 'One of the pieces in your cart is no longer available.', 409, { variantId });
     const preorder = product.drop && product.drop.preorder;
+    if (isLocked(product.drop)) throw new AppError('DROP_LOCKED', `${product.title} drops ${new Date(product.drop.dropAt).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} WAT. It can be ordered once the drop opens.`, 409, { variantId, dropAt: product.drop.dropAt });
     if (!variant.available && !preorder) throw new AppError('SOLD_OUT', `${product.title}${variant.title ? ` (${variant.title})` : ''} just sold out.`, 409, { variantId });
     if (variant.stock !== null && !preorder && quantity > variant.stock) {
       throw new AppError('LOW_STOCK', `Only ${variant.stock} left of ${product.title}${variant.title ? ` (${variant.title})` : ''}.`, 409, { variantId, stock: variant.stock });

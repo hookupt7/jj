@@ -1,0 +1,20 @@
+<section class="page-hero collab-hero">
+  <div class="wrap page-hero__grid">
+    <div class="page-hero__text">
+      <p class="section-index"><span class="num">&#8224;</span><span>Collaboration</span></p>
+      <h1 class="collab-hero__lockup display" aria-label="EOS &#215; {{collabName}}">
+        <span class="collab-hero__eos">EOS</span>
+        <span class="collab-hero__x" aria-hidden="true">&#215;</span>
+        <span class="collab-hero__brand">{{collabName}}</span>
+      </h1>
+      <p class="page-hero__meta">{{collabCount}}</p>
+    </div>
+  </div>
+</section>
+<section class="wrap collab-story" data-if="{{collabStory}}">
+  <div class="prose">{{{collabStory}}}</div>
+</section>
+<section class="wrap collab-grid">
+  <div class="products-grid" data-collab-grid data-collab="{{collabSlug}}" aria-busy="true"></div>
+  <p class="collab-more"><a class="u-link" href="/collabs">Every collaboration</a></p>
+</section>

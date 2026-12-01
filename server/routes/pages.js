@@ -65,6 +65,26 @@ router.get('/shop', safe(async (req, res) => {
   await render(req, res, 'shop', { ...init, title: 'Shop', description: 'Shop EOS streetwear. Tees and pieces for the ones who were never interested in being understood. Delivery anywhere in Nigeria.', data: { ...init.data, heading: 'The shop', kicker: 'Shop', collectionHandle: '', collectionIntro: '' } });
 }));
 
+router.get('/sale', safe(async (req, res) => {
+  await render(req, res, 'shop', { title: 'Sale', description: 'EOS pieces with a reduced price, for a limited time.', canonicalPath: '/sale', boot: { forceSale: true }, data: { heading: 'The sale', kicker: 'Reduced', collectionHandle: '', collectionIntro: '<p class="page-hero__lede">Marked down for a limited time. When a size is gone, it is gone.</p>' } });
+}));
+
+// Brand collaborations: /collabs lists them, /collab/<brand> is the co-branded landing page.
+router.get('/collabs', safe(async (req, res) => render(req, res, 'collabs', { title: 'Collaborations', description: 'EOS collaborations with other brands and artists.' })));
+router.get('/collab/:slug', safe(async (req, res, next) => {
+  const slug = String(req.params.slug).toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return next();
+  const list = config.shopify.configured ? await tryShopify(() => catalog.collabs()) : [];
+  const c = (list || []).find((x) => x.slug === slug);
+  if (!c) return next();
+  await render(req, res, 'collab', {
+    title: (c.seo && c.seo.title) || `EOS \u00D7 ${c.name}`,
+    description: (c.seo && c.seo.description) || c.excerpt || `EOS \u00D7 ${c.name}: the collaboration.`,
+    ogImage: c.image ? c.image.src : undefined,
+    data: { collabSlug: c.slug, collabName: c.name, collabStory: c.story || '', collabCount: `${c.count} piece${c.count === 1 ? '' : 's'}` },
+  });
+}));
+
 router.get('/collections', safe(async (req, res) => render(req, res, 'collections', { title: 'Collections', description: 'Every EOS collection in one place. Streetwear from Nigeria, each drop its own ritual.' })));
 
 router.get('/collections/:handle', safe(async (req, res, next) => {
@@ -155,11 +175,12 @@ router.get('/robots.txt', (req, res) => {
 });
 router.get('/sitemap.xml', safe(async (req, res) => {
   const base = baseUrl(req);
-  const urls = ['/', '/shop', '/collections', '/about', '/join', '/contact', '/faq', '/shipping-returns', '/track', '/privacy', '/terms'];
+  const urls = ['/', '/shop', '/sale', '/collabs', '/collections', '/about', '/join', '/contact', '/faq', '/shipping-returns', '/track', '/privacy', '/terms'];
   if (config.shopify.configured) {
     const [ps, cs] = await Promise.all([tryShopify(() => catalog.allProducts()), tryShopify(() => catalog.allCollections())]);
     (ps || []).forEach((p) => urls.push(`/product/${p.handle}`));
     (cs || []).forEach((c) => urls.push(`/collections/${c.handle}`));
+    ((await tryShopify(() => catalog.collabs())) || []).forEach((c) => urls.push(`/collab/${c.slug}`));
   }
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join('')}</urlset>`);
 }));
