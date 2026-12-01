@@ -153,3 +153,52 @@ Files: `public/js/cart.js` (bag state, drawer, WhatsApp bag message), `public/js
   `interact.js` gallery/colour/size/add-to-bag + desktop). Screenshots: `/workspace/eos-shots/pages-*.png`.
 - Known: if the server cannot fetch a Shopify image it 302s `/api/img` to the CDN; WebKit then logs a (caught)
   "canvas tainted" console line from `tagStageImages`. Seen once on a flaky network, not reproducible.
+
+## Promotions: sale, codes, collabs, drops, announcement, sign-ups (store-features round)
+Everything is driven by plain Shopify data, so the owner runs it from the Shopify app on his phone or from /admin.
+- **Sale**: any variant with a Compare-at price above its price. Cards and the product page show the struck was-price
+  and a `-XX%` badge (`salePct`, rounded); `/sale` lists every discounted piece (shop template, `boot.forceSale`).
+  Admin: Products -> "Sale" / "End sale" button per row (bulk-price `sale` / `endsale` mode), or Bulk price for many.
+- **Discount codes**: created in Shopify app -> Discounts, or /admin -> Discounts (% off, fixed NGN off, free delivery,
+  minimum order, usage limit, dates). The bag has a "Have a discount code?" field (`public/js/promo.js`), checked by
+  `POST /api/discount/check` (`codeDiscountNodeByCode` for status/minimum + `draftOrderCalculate` for the real saving).
+  The code is kept in `localStorage['eos.code']` and prefilled at /checkout (and sent with Shopify checkout).
+- **Automatic promos** (Shopify Discounts -> Automatic): listed in the bag (`GET /api/promos`) and, when the owner has no
+  announcement set, the first running one is the announcement strip on every page except home.
+- **Announcement strip**: static, no scrolling. /admin -> Storefront -> Announcement (text + optional link).
+- **Collabs**: product tag `collab:Brand Name` (or /admin product editor "Collab brand"), and/or a Shopify collection
+  whose handle starts with `collab-` (e.g. handle `collab-ozo-studio`, title `EOS x Ozo Studio`). The collection's
+  description is the story text and its image the cover. Pages: `/collabs`, `/collab/<brand-slug>`; product page
+  shows an "EOS x Brand" lockup; card meta shows it too. Header/menu/footer get "Collabs" only when one exists.
+- **Drops**: product tag `eos-drop:2026-12-24T20:00` (Lagos time when no zone; date-only = midnight WAT), or the /admin
+  product "Drop date" (Pre-order off), or collection metafield `eos.drop_at` (date_time). Until then: countdown flag
+  on cards, countdown panel + "Not yet open" on the product page, add-to-bag blocked in the browser AND server-side
+  (`resolveLines` -> 409 DROP_LOCKED, `/api/cart/validate` marks it unavailable). It opens by itself at the time.
+  With Pre-order on, the date is a ship date and the piece sells now (old behaviour).
+- **Restock alerts + sign-up by WhatsApp**: notify-me and newsletter forms have an Email / WhatsApp switch. WhatsApp
+  entries become Shopify customers with the phone number and tags `whatsapp`, `whatsapp-optin`, `marketing:whatsapp`,
+  `source:<page>` (sign-up) or `notify-me`, `notify:<handle>` (restock). Email ones keep Shopify email marketing
+  consent. Nothing is sent automatically: the owner filters Customers by tag and messages them.
+- Files: `server/lib/promo.js` (tag parsing), `server/shopify/promos.js`, `server/shopify/catalog.js` (`collabs()`,
+  `salePct`, `collab`, drop merge), `server/routes/api.js` (collabs, promos, discount/check, WhatsApp),
+  `public/js/promo.js`, `public/js/pages/collab(s).js`, `server/views/pages/collab(s).html`, `public/css/promo.css`.
+- Local test without Shopify: `/workspace/eos-tools/featdev.js` (mocked Admin GraphQL) + `featshots.js`, `feathome.js`,
+  `featadmin.js` (Playwright WebKit, iPhone 13). Screenshots `/workspace/eos-shots/feat-*.png`.
+
+### Owner how-to (phone)
+1. **% off code** (Shopify app): Discounts -> + -> Amount off order -> Discount code, type the code (e.g. CULT15),
+   Percentage 15, set minimum / end date if you want -> Save. Or /admin -> Discounts -> + Discount code.
+   Customers type it in the bag or at checkout; the site checks it and shows the saving.
+2. **Fixed ₦ off**: same, choose Fixed amount (e.g. 5000). **Free delivery**: Discounts -> Free shipping.
+3. **Sale on a piece** (shows -XX% and goes on /sale): Shopify app -> Products -> the piece -> each variant ->
+   set "Compare-at price" to the old price and "Price" to the new one -> Save. Or /admin -> Products -> "Sale" ->
+   enter 20 for 20% off. To stop: /admin -> "End sale" (or clear Compare-at price).
+4. **Promo for everyone without a code** (e.g. free delivery over ₦100,000): Discounts -> Automatic discount.
+   It shows in the bag and in the top strip.
+5. **Top strip text**: /admin -> Storefront -> Announcement -> switch on, type text, Save.
+6. **Collab**: Shopify app -> Products -> the piece -> Tags -> add `collab:Brand Name` (or /admin product -> Collab
+   brand). For the story page: Collections -> + -> title `EOS x Brand Name`, handle `collab-brand-name`, write the
+   story in Description, add a cover image, add the pieces. Page: /collab/brand-name.
+7. **Drop with countdown**: Products -> the piece -> Tags -> add `eos-drop:2026-12-24T20:00` (Lagos time). Remove the
+   tag (or let the time pass) to open it. Or /admin product -> Drop date with Pre-order off.
+8. **Restock / WhatsApp list**: Shopify app -> Customers -> filter by tag `notify:<product-handle>` or `whatsapp-optin`.

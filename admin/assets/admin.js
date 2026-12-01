@@ -230,6 +230,8 @@ const SITE_KINDS = [['', 'Automatic (from type and title)'], ['tee', 'Tee'], ['h
 const isHiddenTag = (t) => /^eos-hidden$/i.test(t);
 const isKindTag = (t) => /^eos-kind:/i.test(t);
 const siteHidden = (tags) => (tags || []).some(isHiddenTag);
+const isCollabTag = (t) => /^collab\s*:/i.test(t);
+const siteCollab = (tags) => ((tags || []).find(isCollabTag) || '').replace(/^collab\s*:\s*/i, '');
 const siteKind = (tags) => ((tags || []).find(isKindTag) || '').slice(9).toLowerCase();
 async function viewProducts() {
   const v = V();
@@ -249,7 +251,7 @@ async function viewProducts() {
     <td class="num">${p.inventory === null ? '<span class="muted">untracked</span>' : p.inventory <= (state.settings ? state.settings.inventory.lowStockThreshold : 3) ? `<span class="chip chip--low">${p.inventory}</span>` : p.inventory}</td>
     <td class="num">${p.compareAt ? `<s class="muted">${ngn(p.compareAt)}</s> ` : ''}${p.minPrice === p.maxPrice ? ngn(p.minPrice) : `${ngn(p.minPrice)}\u2013${ngn(p.maxPrice)}`}</td>
     <td><label class="switch switch--row" title="Show this product on the website"><input type="checkbox" data-site value="${esc(p.id)}" ${siteHidden(p.tags) ? '' : 'checked'}><i></i><span data-site-label>${siteHidden(p.tags) ? 'Hidden' : 'Shown'}</span></label></td>
-    <td class="num"><button class="btn btn--sm" data-prices>Prices</button></td></tr>`;
+    <td class="num"><button class="btn btn--sm" data-sale>${p.compareAt ? 'End sale' : 'Sale'}</button> <button class="btn btn--sm" data-prices>Prices</button></td></tr>`;
   const load = async (append = false) => {
     if (!append) { rows.innerHTML = '<tr><td colspan="8"><div class="skel"></div></td></tr>'; after = null; items = []; }
     const r = await api(`/products?${new URLSearchParams({ q, status, ...(after ? { after } : {}) })}`);
@@ -294,12 +296,14 @@ async function viewProducts() {
       await run(sp, () => api(`/products/${num(pid)}/prices`, { method: 'PATCH', body: { variants } }), 'Prices saved');
       load().catch(fail);
     }
+    const sb = e.target.closest('[data-sale]');
+    if (sb) { const it = items.find((x) => x.id === sb.closest('tr').dataset.id); bulkPriceDialog([it.id], () => load().catch(fail), it.compareAt ? 'endsale' : 'sale'); return; }
     if (e.target.closest('[data-bulk]')) bulkPriceDialog([...selected], () => { selected.clear(); upd(); load().catch(fail); });
   });
   await load();
 }
 
-function bulkPriceDialog(ids, done) {
+function bulkPriceDialog(ids, done, preset) {
   dialog(`<h2 id="dialog-title">Bulk price change</h2><p class="muted">${ids.length} product${ids.length === 1 ? '' : 's'} selected. Applies to every variant.</p>
     <form novalidate><label class="field"><span>Change</span><select name="mode"><option value="percent">Raise / lower by %</option><option value="fixed">Raise / lower by fixed \u20A6</option><option value="sale">Start a sale: % off, keep the old price as compare-at</option><option value="endsale">End sale: restore compare-at price</option></select></label>
     <label class="field" data-val><span>Amount</span><input name="value" inputmode="decimal" placeholder="e.g. 10 or -10"><small>Use a minus sign to lower prices.</small></label>
@@ -307,6 +311,7 @@ function bulkPriceDialog(ids, done) {
     <div class="dialog__actions"><button type="button" class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--red" type="submit">Apply</button></div></form>`, (p, close) => {
     const f = $('form', p);
     f.mode.onchange = () => { $('[data-val]', p).hidden = f.mode.value === 'endsale'; $('[data-val] small', p).textContent = f.mode.value === 'sale' ? 'Percent off, e.g. 20 for 20% off.' : 'Use a minus sign to lower prices.'; };
+    if (preset) { f.mode.value = preset; f.mode.onchange(); }
     f.onsubmit = async (e) => {
       e.preventDefault();
       const r = await run($('[type="submit"]', f), () => api('/products/bulk-price', { method: 'POST', body: { productIds: ids, mode: f.mode.value, value: f.value.value, round: f.round.value } }));
@@ -348,7 +353,7 @@ async function viewProduct(id) {
         <label class="field"><span>Title</span><input name="title" required maxlength="255" value="${esc(P.title)}"></label>
         <label class="field"><span>Description</span><textarea name="descriptionHtml" rows="7" placeholder="Fabric, fit, print, care. Plain text is fine: blank lines become paragraphs.">${esc(htmlToText(P.descriptionHtml))}</textarea></label>
         <div class="row row--2"><label class="field"><span>Type / category</span><input name="type" list="types" maxlength="80" value="${esc(P.type)}" placeholder="e.g. T-Shirt"><datalist id="types"><option value="T-Shirt"><option value="Hoodie"><option value="Jacket"><option value="Shirt"><option value="Joggers"><option value="Shorts"><option value="Slides"><option value="Sneakers"><option value="Hat"><option value="Beanie"><option value="Bag"><option value="Chain"><option value="Ring"><option value="Socks"><option value="Gloves"><option value="Mask"><option value="Accessory"></datalist></label>
-        <label class="field"><span>Tags</span><input name="tags" value="${esc(P.tags.filter((t) => !isHiddenTag(t) && !isKindTag(t)).join(', '))}" placeholder="comma separated"></label></div>
+        <label class="field"><span>Tags</span><input name="tags" value="${esc(P.tags.filter((t) => !isHiddenTag(t) && !isKindTag(t) && !isCollabTag(t)).join(', '))}" placeholder="comma separated"></label></div>
       </div>
       <div class="card"><div class="card__h"><h2>Images</h2>${isNew ? '<span class="muted" style="font-size:12px">Uploaded right after the product is created</span>' : '<span class="muted" style="font-size:12px">Drag to reorder. First image is the cover.</span>'}</div>
         <div class="media" data-media>${P.media.map((m, i) => `<div class="media__item" draggable="true" data-mid="${esc(m.id)}">${m.url ? `<img src="${esc(sz(m.url, 300))}" alt="${esc(m.alt || '')}">` : '<div class="skel" style="height:100%"></div>'}<span class="n">${i + 1}</span><button type="button" class="x" data-del-media aria-label="Delete image">${I.x}</button></div>`).join('')}
@@ -376,6 +381,7 @@ async function viewProduct(id) {
       <div class="card"><div class="card__h"><h2>On the website</h2></div>
         <div class="switches">${sw('siteVisible', !siteHidden(P.tags), 'Show on site')}</div>
         <p class="muted" style="font-size:12px;margin:8px 0 14px">Off keeps the product in Shopify but removes it from the shop, collections, search and its page.</p>
+        <label class="field"><span>Collab brand (optional)</span><input name="siteCollab" maxlength="60" value="${esc(siteCollab(P.tags))}" placeholder="e.g. Ozo Studio"><small>Shows "EOS \u00D7 brand" on the piece and adds it to /collab/brand.</small></label>
         <label class="field"><span>Category (animation and page layout)</span><select name="siteKind">${SITE_KINDS.map(([k, l]) => `<option value="${k}" ${siteKind(P.tags) === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         <p class="muted" style="font-size:12px;margin:0">Automatic reads the product type and title. Pick one only if the product shows with the wrong layout.</p>
       </div>
@@ -384,8 +390,9 @@ async function viewProduct(id) {
       </div>
       <div class="card"><div class="card__h"><h2>Drop &amp; pre-order</h2></div>
         <div class="switches">${sw('preorder', P.drop.preorder, 'Pre-order (sell before stock arrives)')}</div>
-        <label class="field" style="margin-top:14px"><span>Drop / ship date (WAT)</span><input type="datetime-local" name="dropAt" value="${toWat(P.drop.dropAt)}"></label>
+        <label class="field" style="margin-top:14px"><span>Drop date (WAT)</span><input type="datetime-local" name="dropAt" value="${toWat(P.drop.dropAt)}"></label>
         <label class="field"><span>Note shown on the product</span><input name="dropNote" maxlength="200" value="${esc(P.drop.note || '')}" placeholder="e.g. Made to order. Ships in the second week of the drop."></label>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">With a drop date and Pre-order off, the piece shows a countdown and cannot be bought until then. With Pre-order on, the date is the ship date and it sells now.</p>
       </div>
     </div>
     <div class="save-bar"><a class="btn btn--ghost" href="#/products">Cancel</a><button class="btn btn--red" type="submit">${isNew ? 'Create product' : 'Save changes'}</button></div>
@@ -492,7 +499,7 @@ async function viewProduct(id) {
     if (!f.title.value.trim()) { toast('A title is required.', true); f.title.focus(); return; }
     const body = {
       title: f.title.value.trim(), descriptionHtml: toHtml(f.descriptionHtml.value), type: f.type.value.trim(),
-      tags: [...f.tags.value.split(',').map((t) => t.trim()).filter((t) => t && !isHiddenTag(t) && !isKindTag(t)), ...(f.siteVisible.checked ? [] : ['eos-hidden']), ...(f.siteKind.value ? [`eos-kind:${f.siteKind.value}`] : [])].join(', '),
+      tags: [...f.tags.value.split(',').map((t) => t.trim()).filter((t) => t && !isHiddenTag(t) && !isKindTag(t) && !isCollabTag(t)), ...(f.siteCollab.value.trim() ? [`collab:${f.siteCollab.value.trim().replace(/,/g, ' ')}`] : []), ...(f.siteVisible.checked ? [] : ['eos-hidden']), ...(f.siteKind.value ? [`eos-kind:${f.siteKind.value}`] : [])].join(', '),
       status: f.status.value, seo: { title: f.seoTitle.value.trim(), description: f.seoDescription.value.trim() },
       collectionIds: $$('[name="col"]:checked', f).map((x) => x.value),
       drop: { preorder: f.preorder.checked, dropAt: fromWat(f.dropAt.value), note: f.dropNote.value.trim() },
@@ -614,7 +621,7 @@ async function viewDiscounts() {
       <td class="hide-sm">${dt(d.startsAt)}${d.endsAt ? ` \u2192 ${dt(d.endsAt)}` : ' \u2192 open'}</td><td class="num">${d.used}${d.usageLimit ? ` / ${d.usageLimit}` : ''}</td>
       <td class="num"><button class="btn btn--sm" data-toggle="${d.status === 'ACTIVE' ? 'deactivate' : 'activate'}">${d.status === 'ACTIVE' ? 'Pause' : 'Activate'}</button> <button class="btn btn--sm btn--danger" data-remove>Delete</button></td></tr>`).join('') : `<tr class="empty-row"><td colspan="5">${empty}</td></tr>`}
     </tbody></table></div>`;
-  v.innerHTML = header('Discounts & promos', 'Codes customers type at checkout, and automatic promos that apply by themselves. For a storewide sale on prices, use Bulk price in Products.', `<button class="btn" data-new-auto>${I.plus}Automatic promo</button><button class="btn btn--red" data-new-code>${I.plus}Discount code</button>`) + `
+  v.innerHTML = header('Discounts & promos', 'Codes customers type in the bag or at checkout, and automatic promos that apply by themselves (the first running promo also shows in the strip at the top of the site). For sale prices with a -% badge, use Sale in Products.', `<button class="btn" data-new-auto>${I.plus}Automatic promo</button><button class="btn btn--red" data-new-code>${I.plus}Discount code</button>`) + `
     <div class="card"><div class="card__h"><h2>Discount codes</h2></div>${table(codes, 'No codes yet.')}</div>
     <div class="card"><div class="card__h"><h2>Automatic promos</h2></div>${table(autos, 'No automatic promos.')}</div>`;
   v.addEventListener('click', async (e) => {
