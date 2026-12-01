@@ -4,6 +4,7 @@ import * as fx from './fx.js';
 import { initCart } from './cart.js';
 import * as ui from './ui.js';
 import { tagStageImages } from './media.js';
+import { initPromos } from './promo.js';
 
 const PAGES = {
   home: () => import('./pages/home.js'),
@@ -15,6 +16,8 @@ const PAGES = {
   success: () => import('./pages/success.js'),
   track: () => import('./pages/track.js'),
   wishlist: () => import('./pages/wishlist.js'),
+  collab: () => import('./pages/collab.js'),
+  collabs: () => import('./pages/collabs.js'),
 };
 
 // One failing effect must never stop the page (products must always render).
@@ -38,6 +41,7 @@ safe(() => ui.newsletter());
 safe(() => ui.waCompose());
 safe(() => ui.quickAdd());
 safe(() => ui.quickView());
+safe(() => initPromos());
 
 const page = html.dataset.page;
 (PAGES[page] ? PAGES[page]().then((m) => m.default && m.default()) : Promise.resolve())

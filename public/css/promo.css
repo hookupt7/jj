@@ -1,0 +1,74 @@
+/* Promotions: sale badges, drops, collabs, bag code field, WhatsApp channel switch.
+   Static, no scrolling text. Motion is short and stops for reduced-motion users. */
+
+/* ---------- sale ---------- */
+.pc__flag--sale { background: var(--blood); border-color: var(--blood); color: var(--bone); letter-spacing: 0.08em; font-size: 10px; }
+.pc__price s, .pdp__price s { color: var(--ash); text-decoration-color: var(--blood); text-decoration-thickness: 1px; margin-right: 4px; }
+.pc__now { color: var(--blood-hi); }
+.price-off { display: inline-block; margin-left: 8px; padding: 4px 7px 3px; background: var(--blood); color: var(--bone); font: 700 10px/1 var(--f-ui); font-style: normal; letter-spacing: 0.1em; vertical-align: middle; animation: offIn 0.5s var(--ease) both; }
+@keyframes offIn { from { opacity: 0; transform: translateY(4px) scale(0.92); } to { opacity: 1; transform: none; } }
+.nav-sale { color: var(--blood-hi) !important; }
+
+/* ---------- drops ---------- */
+.pc__flag--drop { display: inline-flex; align-items: center; gap: 6px; border-color: var(--blood); color: var(--bone); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+.pc__flag--drop::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--blood-hi); box-shadow: 0 0 6px var(--blood-hi); animation: dropPulse 1.6s ease-in-out infinite; }
+.pc__flag--drop.is-live::before { animation: none; background: var(--bone); box-shadow: none; }
+@keyframes dropPulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+.drop-lock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; padding: 9px 12px; border: 1px solid var(--blood); border-left-width: 3px; background: linear-gradient(90deg, rgba(139, 0, 0, 0.22), transparent 70%); }
+.drop-lock__k { font: 600 var(--fs-xs)/1 var(--f-ui); letter-spacing: 0.2em; text-transform: uppercase; color: var(--blood-hi); }
+.drop-lock__left { font: 500 1.1rem/1 var(--f-display); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: var(--bone); }
+.drop-lock__d { margin-left: auto; color: var(--ash); font-size: var(--fs-xs); letter-spacing: 0.08em; }
+.is-drop-locked .pdp__add, .is-drop-locked [data-buybar-add], .is-drop-locked [data-qd-add] { opacity: 0.55; filter: grayscale(0.6); cursor: not-allowed; }
+.is-drop-locked .pdp__add::after { display: none; }
+
+/* ---------- collabs ---------- */
+.pdp-collab { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 6px; font: 600 var(--fs-xs)/1 var(--f-ui); letter-spacing: 0.22em; text-transform: uppercase; color: var(--bone-2); }
+.pdp-collab i { font-style: normal; color: var(--blood-hi); font-size: 1.2em; }
+.pdp-collab:hover span:last-child { border-bottom: 1px solid var(--blood); }
+.collab-hero { padding-bottom: clamp(28px, 4vw, 56px); }
+.collab-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--blood) 30%, var(--blood) 70%, transparent); }
+.collab-hero__lockup { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1em 0.35em; font-size: var(--fs-xxl); line-height: 1; margin-top: 6px; }
+.collab-hero__eos, .collab-hero__brand { display: inline-block; animation: lockIn 0.9s var(--ease) both; }
+.collab-hero__brand { animation-delay: 0.2s; }
+.collab-hero__x { display: inline-block; color: var(--blood-hi); font-size: 0.75em; text-shadow: 0 0 18px rgba(214, 20, 48, 0.55); animation: xIn 0.9s var(--ease) 0.1s both; }
+@keyframes lockIn { from { opacity: 0; transform: translateY(0.25em); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes xIn { from { opacity: 0; transform: rotate(-90deg) scale(0.4); } to { opacity: 1; transform: none; } }
+.collab-story { padding-top: clamp(24px, 4vw, 48px); }
+.collab-story .prose { max-width: 62ch; color: var(--bone-2); font-size: var(--fs-l); font-weight: 300; }
+.collab-grid { padding-top: clamp(24px, 4vw, 48px); padding-bottom: clamp(40px, 6vw, 90px); }
+.collab-more { margin: 28px 0 0; text-align: center; font-size: var(--fs-s); letter-spacing: 0.1em; text-transform: uppercase; }
+.coll--collab .coll__n { letter-spacing: 0.3em; }
+
+/* ---------- bag: code + running offers ---------- */
+.bag-promo { margin: 4px 0 14px; }
+.bag-promo__auto { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.bag-promo__auto li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--blood); font-size: var(--fs-s); color: var(--bone-2); line-height: 1.4; }
+.bag-promo__auto b { color: var(--bone); font-weight: 600; margin-right: 4px; }
+.bag-promo__auto svg { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--blood-hi); }
+.bag-promo__code summary { cursor: pointer; list-style: none; padding: 6px 0; font: 500 var(--fs-xs)/1.2 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ash); }
+.bag-promo__code summary::-webkit-details-marker { display: none; }
+.bag-promo__code summary::after { content: "+"; margin-left: 8px; color: var(--blood-hi); }
+.bag-promo__code[open] summary::after { content: "\2212"; }
+.bag-promo__code summary b { color: var(--bone); letter-spacing: 0.1em; }
+.bag-promo__form { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; flex-wrap: wrap; }
+.bag-promo__form input { flex: 1 1 140px; min-width: 0; height: 44px; padding: 0 12px; background: transparent; border: 1px solid var(--line-2); color: var(--bone); font: 500 16px/1 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; border-radius: 0; }
+.bag-promo__form input:focus { outline: none; border-color: var(--blood); }
+.bag-promo__form .btn { height: 44px; padding: 0 16px; }
+.bag-promo__form .text-btn { align-self: center; }
+.bag-promo .form-msg { margin: 8px 0 0; min-height: 0; }
+
+/* ---------- email / WhatsApp switch ---------- */
+.ch-switch { display: inline-flex; margin: 0 0 10px; border: 1px solid var(--line-2); }
+.ch-switch button { padding: 8px 14px; font: 600 10px/1 var(--f-ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ash); background: transparent; transition: background 0.3s, color 0.3s; }
+.ch-switch button[aria-pressed="true"] { background: var(--blood); color: var(--bone); }
+.cult__form .ch-switch { grid-column: 1 / -1; justify-self: start; }
+.notify .ch-switch { display: flex; width: max-content; }
+
+@media (prefers-reduced-motion: reduce) {
+  .price-off, .collab-hero__eos, .collab-hero__brand, .collab-hero__x, .pc__flag--drop::before { animation: none; }
+}
+html.reduce-motion .price-off, html.reduce-motion .collab-hero__eos, html.reduce-motion .collab-hero__brand, html.reduce-motion .collab-hero__x, html.reduce-motion .pc__flag--drop::before { animation: none; }
+.cult__form input[type="tel"] { height: 52px; padding: 0 14px; background: var(--ink-2); border: 1px solid var(--line-2); border-radius: 0; color: inherit; font: 400 1rem/1 var(--f-ui); outline: none; transition: border-color 0.3s; -webkit-appearance: none; appearance: none; }
+.cult__form input[type="tel"]:focus { border-color: var(--blood-hi); }
+.notify__row input[type="tel"] { -webkit-appearance: none; appearance: none; color: inherit; }
+.cult__form input[hidden], .notify__row input[hidden] { display: none; }

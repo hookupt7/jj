@@ -1,0 +1,6 @@
+import{d,e as i}from"./c-EDJGQOI4.js";import{d as m}from"./c-OPUGDQTS.js";import"./c-BLNPDKAL.js";import{a as o,e as s,k as t,l as c,m as n,n as r}from"./c-DGQ3SOZP.js";async function h(){let e=o("[data-collabs]");if(e){e.innerHTML='<div class="coll skel"></div><div class="coll skel"></div>';try{let l=await t("/api/collabs");e.innerHTML=l.items.length?l.items.map((a,p)=>`
+      <a class="coll coll--collab${a.image?"":" coll--noimg"}" href="/collab/${s(a.slug)}" data-reveal>
+        ${a.image?`<img src="${s(n(a.image.src,900))}" srcset="${s(r(a.image.src,[480,720,960,1280]))}" sizes="(min-width:1100px) 31vw, (min-width:700px) 48vw, 100vw" alt="" width="900" height="1200" loading="${p<3?"eager":"lazy"}" decoding="async">`:d()}
+        <div class="coll__body"><span class="coll__n">EOS &#215;</span><h2 class="coll__t">${s(a.name)}</h2><span class="coll__c">${a.count} piece${a.count===1?"":"s"}</span></div>
+      </a>`).join(""):i({title:"No collaborations yet",copy:"When EOS works with another brand, the pieces appear here.",actions:!1})}catch(l){e.innerHTML=c(l)?i():`<div class="empty"><h2>The realm is quiet</h2><p>${s(l.message)}</p></div>`}e.removeAttribute("aria-busy"),m(e)}}export{h as default};
+//# sourceMappingURL=c-6TL7IQNY.js.map

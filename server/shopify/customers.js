@@ -59,7 +59,7 @@ function phoneIntl(raw) {
  * Nothing is sent from the site; the tags are what the owner filters on in Shopify > Customers.
  */
 async function whatsappOptIn(phone, { source = 'site', handle = '', variant = '', marketing = true } = {}) {
-  const tags = [marketing ? 'whatsapp-optin' : null, marketing ? 'marketing:whatsapp' : null, `source:${source}`.slice(0, 250),
+  const tags = ['whatsapp', marketing ? 'whatsapp-optin' : null, marketing ? 'marketing:whatsapp' : null, `source:${source}`.slice(0, 250),
     handle ? 'notify-me' : null, handle ? `notify:${handle}`.slice(0, 250) : null].filter(Boolean);
   const stamp = new Date().toISOString().slice(0, 10);
   const q = await gql(`query($q:String!){ customers(first:1, query:$q){ nodes{ id tags } } }`, { q: `phone:"${phone}"` });

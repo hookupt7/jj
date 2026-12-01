@@ -6,6 +6,7 @@ const settings = require('./settings');
 const svg = require('./views/svg');
 const { esc } = require('./lib/html');
 const { STATES } = require('./lib/nigeria');
+const promos = require('./shopify/promos');
 
 const VIEWS = path.join(__dirname, 'views');
 const VERSION = Date.now().toString(36) + '-g8';
@@ -91,8 +92,15 @@ async function render(req, res, page, opts = {}) {
   };
   const content = fill(tpl(`pages/${page}.html`), data);
   const title = opts.title ? `${opts.title} | EOS` : s.seo.title;
-  const announcement = s.announcement.enabled && s.announcement.text
-    ? `<div class="announce" role="region" aria-label="Announcement">${s.announcement.link ? `<a href="${esc(s.announcement.link)}">` : '<div class="announce__in">'}<span>${esc(s.announcement.text)}</span>${s.announcement.link ? '</a>' : '</div>'}</div>`
+  // Announcement strip (static): the owner's text from /admin, otherwise the running automatic promo
+  // from Shopify Discounts (not on the home page, which keeps its own design).
+  let ann = s.announcement.enabled && s.announcement.text ? { text: s.announcement.text, link: s.announcement.link } : null;
+  if (!ann && page !== 'home' && config.shopify.configured) {
+    const auto = await Promise.race([promos.activeAutomatic().catch(() => []), new Promise((r) => setTimeout(() => r([]), 700))]);
+    if (auto && auto[0]) ann = { text: auto[0].title, link: '' };
+  }
+  const announcement = ann
+    ? `<div class="announce" role="region" aria-label="Announcement">${ann.link ? `<a href="${esc(ann.link)}">` : '<div class="announce__in">'}<span>${esc(ann.text)}</span>${ann.link ? '</a>' : '</div>'}</div>`
     : '';
   const boot = {
     page, checkoutMode: config.checkoutMode, shopifyConfigured: config.shopify.configured,

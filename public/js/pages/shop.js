@@ -10,7 +10,7 @@ const parse = () => {
     q: u.get('q') || '', type: u.getAll('type').flatMap((x) => x.split(',')).filter(Boolean),
     size: u.getAll('size').flatMap((x) => x.split(',')).filter(Boolean), colour: u.getAll('colour').flatMap((x) => x.split(',')).filter(Boolean),
     min: u.get('min') || '', max: u.get('max') || '', sort: u.get('sort') || 'featured', page: Number(u.get('page')) || 1,
-    available: u.get('available') === '1', sale: u.get('sale') === '1',
+    available: u.get('available') === '1', sale: u.get('sale') === '1' || Boolean(boot.forceSale),
   };
 };
 const toQuery = (st, extra = {}) => {

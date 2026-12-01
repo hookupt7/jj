@@ -3,6 +3,7 @@ import { esc, ngn, priceRange, imgUrl, srcset } from './core.js';
 import { wishlist } from './cart.js';
 import { productKind } from './kind.js';
 import { stageImg, colourIndex, swatchCss } from './media.js';
+import { cardFlag, cardPrice } from './promo.js';
 
 const mandalaSvg = () => {
   // Small inline ring (client-side twin of the server mandala, simplified).
@@ -54,13 +55,11 @@ export function productCard(p, { eager = false, index = 0 } = {}) {
   const k = productKind(p);
   const first = (p.colours && p.colours.length) ? colourIndex(p, p.colours[0]) : 0;
   const img = (p.images || [])[first >= 0 ? first : 0];
-  const flag = !p.available && !(p.drop && p.drop.preorder) ? '<span class="pc__flag pc__flag--out">Sold out</span>'
-    : p.drop && p.drop.preorder ? '<span class="pc__flag">Pre-order</span>'
-      : p.onSale ? '<span class="pc__flag pc__flag--sale">Sale</span>' : '';
-  const price = p.compareAt ? `<s>${ngn(p.compareAt)}</s> ${ngn(p.price)}` : priceRange(p);
+  const flag = cardFlag(p);
+  const price = cardPrice(p, priceRange(p));
   const wished = wishlist.has(p.handle);
   const ncol = (p.colours || []).length;
-  const meta = [p.type || k.label, ncol > 1 ? `${ncol} colours` : ''].filter(Boolean).join(' \u00B7 ');
+  const meta = [p.collab ? `EOS \u00D7 ${p.collab.name}` : p.type || k.label, ncol > 1 ? `${ncol} colours` : ''].filter(Boolean).join(' \u00B7 ');
   return `<article class="pc" data-kind="${k.kind}" data-display="${k.display}" data-handle="${esc(p.handle)}" data-reveal style="--i:${index % 4}">
     <div class="pc__stage">
       <a class="pc__link" href="/product/${esc(p.handle)}" aria-label="${esc(p.title)}">

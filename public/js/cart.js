@@ -236,7 +236,7 @@ export async function goCheckout(btn) {
   if (boot.checkoutMode === 'shopify') {
     try {
       if (btn) { btn.classList.add('is-busy'); btn.disabled = true; }
-      const r = await api('/api/checkout/shopify', { method: 'POST', body: { lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) } });
+      const r = await api('/api/checkout/shopify', { method: 'POST', body: { lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })), discountCode: (() => { try { return localStorage.getItem('eos.code') || undefined; } catch (_) { return undefined; } })() } });
       location.href = r.checkoutUrl;
     } catch (e) {
       toast(e.status === 409 ? e.message : 'Checkout could not open. Try again, or order on WhatsApp.', { error: true, ms: 5000 });

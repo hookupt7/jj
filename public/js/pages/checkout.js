@@ -134,6 +134,8 @@ export default function checkout() {
     if (!/^[A-Z0-9_-]+$/.test(v)) { codeMsg.className = 'form-msg is-error'; codeMsg.textContent = 'Codes use letters and numbers only.'; return; }
     code = v; codeMsg.className = 'form-msg'; codeMsg.textContent = 'Checking\u2026'; quote();
   });
+  // A code entered in the bag (public/js/promo.js) carries over.
+  try { const saved = localStorage.getItem('eos.code'); if (saved && /^[A-Z0-9_-]+$/.test(saved) && !codeForm.code.value) { codeForm.code.value = saved; code = saved; } } catch (_) { /* private mode */ }
   quote();
 
   /* ---- validation ---- */

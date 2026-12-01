@@ -44,10 +44,10 @@ function dropAtOf(tags = [], collections = []) {
   return c || null;
 }
 
-/** Biggest percentage off across variants (rounded down so we never overstate it). */
+/** Biggest percentage off across variants (rounded like Shopify themes do). */
 function salePctOf(variants = []) {
   let best = 0;
-  for (const v of variants) if (v.compareAt && v.compareAt > v.price) best = Math.max(best, Math.floor(((v.compareAt - v.price) / v.compareAt) * 100));
+  for (const v of variants) if (v.compareAt && v.compareAt > v.price) best = Math.max(best, Math.round(((v.compareAt - v.price) / v.compareAt) * 100));
   return best || 0;
 }
 
