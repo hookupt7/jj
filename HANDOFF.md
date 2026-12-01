@@ -101,3 +101,31 @@ Files: `public/js/cart.js` (bag state, drawer, WhatsApp bag message), `public/js
   read from the live site; `MODE=shopify` for Shopify mode; `POST /__mock {"fail":"soldout"|"server"}`), then
   `cartflow.js`, `carterr.js`, `cartshop.js` (Playwright WebKit iPhone 13). `cartflow.js` against the live URL stops
   before Place order. Never place test orders on the live store: every order creates a real Draft Order + customer.
+
+## Speed + QA pass (perf-qa worker)
+- Caching (`server/index.js`): hashed chunks `/js/app/c-<HASH>.js` and any CSS/JS requested with the current
+  deploy's `?v=` are `max-age=1y, immutable`; everything else under /css and /js stays `no-cache` (so old ES
+  modules are never mixed with new ones). Fonts 1y immutable. Cloudflare in front already serves brotli.
+- Fonts (`public/css/fonts.css`): the dagger (U+2020) and naira (U+20A6) used on every page come from 2 KB / 1 KB
+  subsets (`archivo-sym-*.woff2`, `cinzel-sym-*.woff2`), so the 85 KB Archivo latin-ext and 14 KB Cinzel latin-ext
+  files are no longer downloaded. Same glyphs, same look. Regenerate with
+  `pyftsubset <latin-ext>.woff2 --unicodes=U+2020,U+20A6 --flavor=woff2 --layout-features='*'`.
+- `/api/img` (`server/lib/cutout.js`): 48 MB byte-capped LRU in memory + disk cache in `$TMPDIR/eos-img-v1`.
+  On boot (`warmImages` in `server/index.js`) the first-colour image of every product is built at 540/360/720/200
+  and each colour's image at 540, one at a time, so the first visitor after a deploy gets cached cutouts.
+  Render logs: `[img] prewarmed N images in X ms`.
+- Shop (`server/routes/pages.js` `shopInitial`): for the default view (no query string) of /shop and
+  /collections/:handle the first page of products is sent in the boot JSON (`boot.shopInitial`, used once by
+  `public/js/pages/shop.js` when the query key matches), the result count and category tabs are in the HTML (no
+  layout shift), and the first two card images are preloaded with the same srcset/sizes as the cards. If the card
+  markup's image choice or sizes change in `cards.js`, update `CARD_SIZES`/the image pick there too.
+- Gate word "EOS" is a `<p>` (same classes, same look) so every page has one `<h1>`.
+- Search results use the cutout thumbnail (`/api/img?w=200`), overlay background is solid.
+- iOS: `boot.js` adds `maximum-scale=1` to the viewport on iPhone/iPad only, so focusing a small field (sort,
+  price, size) no longer zooms the page; iOS still allows pinch zoom. Admin `index.html` has the same.
+- SEO: per-page descriptions (collections, FAQ, shipping, privacy, terms, track), og:image:alt, og:locale,
+  twitter title/description/image, Organization + WebSite (SearchAction -> /shop?q=) JSON-LD on home,
+  no canonical/og:url on 404/500 pages.
+- QA scripts (outside repo): `/workspace/eos-perf/qa.js <label> [base]` (WebKit iPhone 13 + SE: gate, every page,
+  console errors, failed requests, overflow, overlap, meta, link check), `lh.sh <label>` (Lighthouse mobile),
+  `shopchk.js`, `search.js`, `inputs.js`. Screenshots in `/workspace/eos-shots/qa-*.png`.

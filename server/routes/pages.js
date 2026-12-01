@@ -23,7 +23,9 @@ const titleLines = (t) => {
  *  default view (no filters in the URL); anything else loads through the API as before. */
 const CARD_SIZES = '(min-width:1100px) 25vw, (min-width:700px) 33vw, 50vw';
 const stageUrl = (src, w) => (/cdn\.shopify\.com|shopifycdn/.test(src || '') ? `/api/img?w=${w}&src=${encodeURIComponent(src)}` : src);
-const NO_INITIAL = { data: { tabsAttr: ' hidden', tabsHtml: '', resultCount: '' } };
+const NO_INITIAL = { data: { tabsAttr: ' hidden', tabsHtml: '', resultCount: '', gridHtml: '' } };
+// Same markup as skeletonCards() in public/js/cards.js: holds the grid's height until the cards render.
+const skeletons = (n) => '<div class="pc pc--skel" aria-hidden="true"><div class="pc__stage skel"></div><div class="pc__body"><span></span><span></span></div></div>'.repeat(n);
 async function shopInitial(req, collection) {
   if (Object.keys(req.query || {}).length) return NO_INITIAL;
   try {
@@ -42,7 +44,7 @@ async function shopInitial(req, collection) {
     const types = (r.facets && r.facets.types) || [];
     const tabsHtml = types.length < 2 ? '' : [['', 'All'], ...types.map((t) => [t.name, t.name])]
       .map(([val, label]) => `<button type="button" data-tab="${esc(val)}" aria-pressed="${!val}">${esc(label)}</button>`).join('');
-    const data = { tabsAttr: tabsHtml ? '' : ' hidden', tabsHtml, resultCount: r.total ? `${r.total} piece${r.total === 1 ? '' : 's'}` : '' };
+    const data = { tabsAttr: tabsHtml ? '' : ' hidden', tabsHtml, resultCount: r.total ? `${r.total} piece${r.total === 1 ? '' : 's'}` : '', gridHtml: skeletons(Math.min(items.length, 12)) };
     return { boot: { shopInitial: { key, data: { ...r, items } } }, headExtra: preload, data };
   } catch (_) { return NO_INITIAL; }
 }

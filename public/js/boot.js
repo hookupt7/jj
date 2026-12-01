@@ -43,10 +43,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fillGrid() {
     var grid = document.querySelector('[data-grid]');
-    if (!grid || grid.querySelector('.pc') || !window.fetch) return;
+    if (!grid || grid.querySelector('.pc:not(.pc--skel)') || !window.fetch) return;
     fetch('/api/products?limit=60').then(function (r) { return r.json(); }).then(function (d) {
       var items = (d && (d.items || d.products)) || [];
-      if (grid.querySelector('.pc')) return;
+      if (grid.querySelector('.pc:not(.pc--skel)')) return;
       grid.innerHTML = items.map(function (p) {
         var img = p.images && p.images[0] ? p.images[0].src : ''; if (/cdn\.shopify\.com/.test(img)) img = '/api/img?w=540&src=' + encodeURIComponent(img);
         var price = p.price != null ? '\u20A6' + Number(p.price).toLocaleString('en-NG') : '';
