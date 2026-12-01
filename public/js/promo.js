@@ -161,7 +161,7 @@ async function promoNav() {
   const mk = ([href, label, key], cls = '') => `<a href="${href}" data-nav="${key}" class="${cls}">${label}</a>`;
   const nav = $('.site-nav'); const mm = $('[data-mm-types]'); const foot = $('.site-footer__col[aria-label="Shop links"]');
   links.forEach((l) => {
-    if (nav && !$(`a[href="${l[0]}"]`, nav)) nav.insertAdjacentHTML('beforeend', mk(l, l[2] === 'sale' ? 'nav-sale' : ''));
+    if (nav && html.dataset.page !== 'home' && !$(`a[href="${l[0]}"]`, nav)) nav.insertAdjacentHTML('beforeend', mk(l, l[2] === 'sale' ? 'nav-sale' : ''));
     if (mm && !$(`a[href="${l[0]}"]`, mm)) mm.insertAdjacentHTML('beforeend', mk(l, l[2] === 'sale' ? 'nav-sale' : ''));
     if (foot && !$(`a[href="${l[0]}"]`, foot)) foot.insertAdjacentHTML('beforeend', mk(l));
   });
