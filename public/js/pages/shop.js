@@ -116,6 +116,7 @@ export default function shop() {
       const any = facets && (facets.types.length || facets.sizes.length || facets.price.max > 0);
       root.classList.toggle('is-empty', !r.total && !any);
       if (!r.total && !any) grid.innerHTML = summonState();
+      else if (!r.total && boot.forceSale && !st.q && !st.type.length && !st.size.length && !st.colour.length) grid.innerHTML = '<div class="empty"><h2>Nothing is reduced right now</h2><p>When pieces are marked down they appear here first.</p><a class="btn btn--ghost" href="/shop"><span>Enter the shop</span><svg class="btn__arrow"><use href="#i-arrow"/></svg></a></div>';
       else if (!r.total) grid.innerHTML = '<div class="empty"><h2>Nothing answers</h2><p>No piece matches these filters. Loosen the ritual.</p><button type="button" class="btn btn--line" data-filters-clear>Clear filters</button></div>';
       else grid.innerHTML = r.items.map((p, i) => productCard(p, { eager: i < 3, index: i })).join('');
       if (count) count.textContent = r.total ? `${r.total} piece${r.total === 1 ? '' : 's'}` : '';
