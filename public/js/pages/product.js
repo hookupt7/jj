@@ -103,15 +103,18 @@ export default async function product() {
       return `<button type="button" role="radio" class="cw${i >= 0 ? ' cw--img' : ''}${s.canBuy(s.colourOpt.name, c) ? '' : ' is-out'}" data-colour="${esc(c)}" aria-checked="${c === s.colour()}" aria-label="${esc(c)}" title="${esc(c)}">${inner}${i >= 0 && bg ? `<em style="background:${bg}"></em>` : ''}</button>`;
     }).join('')}</div></div>`;
   };
-  const optSize = () => (s.sizeOpt ? `<div class="opt"><p class="opt__head"><span>Size</span><b data-sel-size>${esc(s.size() || 'Select a size')}</b><button type="button" class="opt__guide" data-guide>${page.guide === 'headwear' ? 'Fit guide' : page.guide === 'details' ? 'Measurements' : 'Size guide'}</button></p><div class="opt__sizes${page.layout === 'footwear' ? ' opt__sizes--shoe' : ''}" role="radiogroup" aria-label="Size">${s.sizeOpt.values.map((x) => `<button type="button" role="radio" class="sz" data-size="${esc(x)}" aria-checked="${x === s.size()}">${esc(page.layout === 'footwear' ? x.replace(/^EU\s*/i, '') : x)}</button>`).join('')}</div>${page.layout === 'footwear' ? '<p class="opt__note">EU sizes</p>' : ''}</div>` : '');
+  const GUIDE_LABEL = { headwear: 'Fit guide', ring: 'Ring sizes', chain: 'Length guide', glove: 'Glove sizes', sock: 'Sock sizes', bag: 'Dimensions', details: 'Measurements' };
+  const euSizes = s.sizeOpt && s.sizeOpt.values.every((x) => /^EU\s*/i.test(x));
+  const unit = page.layout === 'footwear' || euSizes ? 'EU' : '';
+  const szLabel = (x) => (unit === 'EU' ? x.replace(/^EU\s*/i, '') : x);
+  const optSize = () => (s.sizeOpt ? `<div class="opt"><p class="opt__head"><span>Size${unit ? ` <span class="opt__unit">\u00B7 ${unit}</span>` : ''}</span><b data-sel-size>${esc(s.size() ? szLabel(s.size()) : 'Select a size')}</b><button type="button" class="opt__guide" data-guide>${GUIDE_LABEL[page.guide] || 'Size guide'}</button></p><div class="opt__sizes${unit ? ' opt__sizes--shoe' : ''}" role="radiogroup" aria-label="Size${unit ? ` (${unit})` : ''}">${s.sizeOpt.values.map((x) => `<button type="button" role="radio" class="sz" data-size="${esc(x)}" aria-checked="${x === s.size()}">${esc(szLabel(x))}</button>`).join('')}</div></div>` : '');
   const others = s.options.filter((o) => o !== s.sizeOpt && o !== s.colourOpt);
   const wished = () => wishlist.has(p.handle);
 
   info.innerHTML = `
     <p class="pdp__kicker">${esc(k.label)}${p.type && p.type !== k.label ? ` <span>/</span> ${esc(p.type)}` : ''}</p>
     <h1 class="pdp__title">${esc(p.title)}</h1>
-    <p class="pdp__price" data-price aria-live="polite"></p>
-    <p class="pdp__stock" data-stock></p>
+    <div class="pdp__pricerow"><p class="pdp__price" data-price aria-live="polite"></p><p class="pdp__stock" data-stock></p></div>
     ${optColour()}
     ${others.map((o) => `<div class="opt"><p class="opt__head"><span>${esc(o.name)}</span></p><div class="opt__sizes" role="radiogroup">${o.values.map((v) => `<button type="button" role="radio" class="sz" data-other="${esc(o.name)}" data-val="${esc(v)}" aria-checked="${s.sel[o.name] === v}">${esc(v)}</button>`).join('')}</div></div>`).join('')}
     ${optSize()}
@@ -144,7 +147,7 @@ export default async function product() {
     $$('[data-size]', info).forEach((b) => { const ok = s.canBuy(s.sizeOpt.name, b.dataset.size); b.setAttribute('aria-checked', String(b.dataset.size === s.size())); b.classList.toggle('is-out', !ok); b.setAttribute('aria-disabled', String(!ok)); });
     $$('[data-other]', info).forEach((b) => b.setAttribute('aria-checked', String(s.sel[b.dataset.other] === b.dataset.val)));
     const sc = $('[data-sel-colour]', info); if (sc) sc.textContent = s.colour() || '';
-    const ss = $('[data-sel-size]', info); if (ss) ss.textContent = s.size() || 'Select a size';
+    const ss = $('[data-sel-size]', info); if (ss) ss.textContent = s.size() ? szLabel(s.size()) : 'Select a size';
     $('[data-wa]', info).href = waOrderHref(p, v);
     const add = $('[data-add]', info);
     const soldOpt = v && !v.available && !s.preorder;

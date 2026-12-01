@@ -12,7 +12,7 @@ export function sizeGuideHtml() {
     ? `<div class="sizeguide"><table><thead><tr><th scope="col">Size</th><th scope="col">Chest (${esc(g.unit)})</th><th scope="col">Length (${esc(g.unit)})</th>${sleeve ? `<th scope="col">Sleeve (${esc(g.unit)})</th>` : ''}</tr></thead><tbody>${g.rows.map((r) => `<tr><td>${esc(r.size)}</td><td>${esc(r.chest)}</td><td>${esc(r.length)}</td>${sleeve ? `<td>${esc(r.sleeve)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`
     : `<p>Exact measurements for this piece are confirmed on WhatsApp. Send us your usual size and we will tell you which one to take.</p><a class="btn btn--blood" href="${waLink('Hi EOS, I need help with sizing.')}" target="_blank" rel="noopener"><svg class="btn__icon"><use href="#i-whatsapp"/></svg><span>Ask on WhatsApp</span></a>`;
   return `<h2 id="modal-title">Size guide</h2>${table}${g.note ? `<p class="sizeguide__note">${esc(g.note)}</p>` : ''}
-    <div class="sizeguide__how"><p><b>Chest.</b> Lay a tee you love flat. Measure straight across, armpit to armpit.</p><p><b>Length.</b> From the highest point of the shoulder down to the hem.</p><p><b>Between sizes?</b> Size up for a heavier, oversized drop. Size down for a closer fit.</p></div>`;
+    <div class="sizeguide__how"><p><b>Chest.</b> Lay a top that fits you well flat. Measure straight across, armpit to armpit.</p><p><b>Length.</b> From the highest point of the shoulder down to the hem.</p><p><b>Between sizes?</b> Size up for a heavier, oversized drop. Size down for a closer fit.</p></div>`;
 }
 
 /** Size guide for the product's category. Conversions are standard charts; garment
@@ -26,11 +26,32 @@ export function sizeGuideFor(guide, p) {
     return `<h2 id="modal-title">Size guide</h2><div class="sizeguide"><table><thead><tr><th scope="col">EU</th><th scope="col">UK</th><th scope="col">US (men)</th><th scope="col">Foot (cm)</th></tr></thead><tbody>${list.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3].toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
       <div class="sizeguide__how"><p><b>Foot length.</b> Stand on a sheet of paper, mark heel and longest toe, and measure between the marks.</p><p><b>Between sizes?</b> Take the larger size.</p><p class="sizeguide__note">Standard conversions, given as a guide.</p></div>${ask}`;
   }
-  if (guide === 'headwear') return `<h2 id="modal-title">Fit guide</h2><div class="sizeguide__how"><p><b>Head size.</b> Wrap a soft tape around your head about 1 cm above the ears and eyebrows.</p><p><b>Between sizes?</b> Take the larger size.</p></div>${ask}`;
-  if (guide === 'ring') return `<h2 id="modal-title">Ring size</h2><div class="sizeguide__how"><p><b>Inside diameter.</b> Measure across the inside of a ring that fits the finger you want to wear it on.</p></div>${ask}`;
+  const chart = (title, head, rows, how, note = 'Standard sizing, given as a guide.') => `<h2 id="modal-title">${title}</h2><div class="sizeguide"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="sizeguide__how">${how}<p class="sizeguide__note">${note}</p></div>${ask}`;
+  if (guide === 'headwear') {
+    return chart('Fit guide', ['Size', 'Head (cm)', 'Head (in)'], [['S / M', '55 \u2013 57', '21.7 \u2013 22.4'], ['M / L', '57 \u2013 59', '22.4 \u2013 23.2'], ['L / XL', '59 \u2013 61', '23.2 \u2013 24'], ['One size', '55 \u2013 60', '21.7 \u2013 23.6']],
+      '<p><b>Head size.</b> Wrap a soft tape around your head about 1 cm above the ears and eyebrows.</p><p><b>Between sizes?</b> Take the larger size.</p>');
+  }
+  if (guide === 'ring') {
+    return chart('Ring sizes', ['US', 'UK', 'Inside diameter (mm)'], [[6, 'L\u00BD', '16.5'], [7, 'N\u00BD', '17.3'], [8, 'P\u00BD', '18.1'], [9, 'R\u00BD', '19.0'], [10, 'T\u00BD', '19.8'], [11, 'V\u00BD', '20.6'], [12, 'Y', '21.4'], [13, 'Z+1', '22.2']],
+      '<p><b>Inside diameter.</b> Measure straight across the inside of a ring that fits the finger you want to wear it on.</p><p><b>Between sizes?</b> Take the larger size; fingers swell in the heat.</p>');
+  }
+  if (guide === 'chain') {
+    return chart('Length guide', ['Length', 'Where it sits'], [['40 cm / 16 in', 'Base of the neck'], ['45 cm / 18 in', 'On the collarbone'], ['50 cm / 20 in', 'Just below the collarbone'], ['55 cm / 22 in', 'Upper chest'], ['60 cm / 24 in', 'Mid chest']],
+      '<p><b>Measure.</b> Lay a chain you own flat and measure clasp to clasp, or run a string around your neck where you want it to sit.</p>');
+  }
+  if (guide === 'glove') {
+    return chart('Glove sizes', ['Size', 'Palm (cm)', 'Palm (in)'], [['S', '18 \u2013 19', '7 \u2013 7.5'], ['M', '20 \u2013 21', '8 \u2013 8.5'], ['L', '22 \u2013 23', '9 \u2013 9.5'], ['XL', '24 \u2013 25', '10 \u2013 10.5']],
+      '<p><b>Palm.</b> Wrap a tape around your writing hand just below the knuckles, thumb out.</p><p><b>Between sizes?</b> Take the larger size.</p>');
+  }
+  if (guide === 'sock') {
+    return chart('Sock sizes', ['Size', 'EU shoe', 'UK shoe'], [['S', '36 \u2013 39', '3.5 \u2013 6'], ['M', '40 \u2013 43', '6.5 \u2013 9'], ['L', '44 \u2013 47', '9.5 \u2013 12'], ['One size', '39 \u2013 45', '6 \u2013 10.5']],
+      '<p><b>Shoe size.</b> Pick the sock size that covers your usual shoe size.</p>');
+  }
+  if (guide === 'bag') return `<h2 id="modal-title">Dimensions</h2><div class="sizeguide__how"><p>Capacity, closures and hardware are listed in the description.</p><p>Exact height, width, depth and strap drop are confirmed on request before you order.</p></div>${ask}`;
   if (guide === 'bottoms') {
     const g = S().sizeGuide || {};
-    return `<h2 id="modal-title">Size guide</h2><div class="sizeguide__how"><p><b>Waist.</b> Measure around your natural waist, where you wear your shorts or trousers.</p><p><b>Hip.</b> Measure around the widest part of your hips.</p><p><b>Between sizes?</b> Size up for a looser fit.</p></div>${g.note ? `<p class="sizeguide__note">${esc(g.note)}</p>` : ''}${ask}`;
+    return chart('Size guide', ['Size', 'Waist (cm)', 'Waist (in)', 'Hip (cm)'], [['S', '71 \u2013 76', '28 \u2013 30', '90 \u2013 95'], ['M', '76 \u2013 81', '30 \u2013 32', '95 \u2013 100'], ['L', '81 \u2013 86', '32 \u2013 34', '100 \u2013 105'], ['XL', '86 \u2013 91', '34 \u2013 36', '105 \u2013 110'], ['XXL', '91 \u2013 97', '36 \u2013 38', '110 \u2013 116']],
+      `<p><b>Waist.</b> Measure around your natural waist, where you wear your shorts or trousers.</p><p><b>Hip.</b> Measure around the widest part of your hips.</p><p><b>Between sizes?</b> Size up for a looser fit.</p>${g.note ? `<p>${esc(g.note)}</p>` : ''}`, 'Standard body measurements, given as a guide.');
   }
   if (guide === 'tops') return sizeGuideHtml();
   return `<h2 id="modal-title">Details</h2><div class="sizeguide__how"><p>Measurements for this piece are available on request.</p></div>${ask}`;
