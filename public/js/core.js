@@ -74,10 +74,26 @@ export function toast(msg, { error = false, ms = 3200 } = {}) {
 }
 
 // Scroll lock that keeps position (iOS safe).
-let locks = 0;
+// While any overlay is open the page behind it is pinned in place (iOS ignores
+// overflow:hidden on body) and marked so the page, footer and sticky bars hide.
+let locks = 0; let savedY = 0;
 export function lockScroll(on) {
+  const was = locks > 0;
   locks = Math.max(0, locks + (on ? 1 : -1));
-  document.body.classList.toggle('is-locked', locks > 0);
+  const now = locks > 0;
+  const b = document.body; const h = document.documentElement;
+  b.classList.toggle('is-locked', now);
+  h.classList.toggle('has-overlay', now);
+  if (now && !was) {
+    savedY = window.scrollY || window.pageYOffset || 0;
+    b.style.top = `${-savedY}px`; b.classList.add('is-pinned');
+    if (window.__eosLenis) window.__eosLenis.stop();
+  } else if (!now && was) {
+    b.classList.remove('is-pinned'); b.style.top = '';
+    const prev = h.style.scrollBehavior; h.style.scrollBehavior = 'auto';
+    window.scrollTo(0, savedY); h.style.scrollBehavior = prev;
+    if (window.__eosLenis) window.__eosLenis.start();
+  }
 }
 
 /** Keep keyboard focus inside an open dialog. Returns a release function. */

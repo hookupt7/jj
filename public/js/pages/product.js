@@ -1,7 +1,7 @@
 // Product page. Layout, stage and the category panel follow the product kind:
 // footwear on a plinth, bottoms laid flat, tops on a hanger, bags standing,
 // headwear and jewellery on a pedestal.
-import { $, $$, api, boot, esc, ngn, toast, notConfigured } from '../core.js';
+import { $, $$, api, boot, esc, ngn, toast, notConfigured, lockScroll } from '../core.js';
 import { cart, wishlist, openDrawer } from '../cart.js';
 import { productCard, summonState, baseHtml, bindCardSwatches, liveCards } from '../cards.js';
 import { reveals } from '../fx.js';
@@ -22,15 +22,6 @@ function shippingCopy() {
 }
 
 const sizeSpan = (p) => (p.sizes && p.sizes.length > 1 ? `${p.sizes[0]} \u2013 ${p.sizes[p.sizes.length - 1]}` : (p.sizes && p.sizes[0]) || '');
-
-// Facts for the floating glass cards, taken only from Shopify data.
-function facts(p) {
-  const out = [];
-  if ((p.colours || []).length > 1) out.push([`${p.colours.length} colourways`, 'Tap a colour to switch']);
-  const sp = sizeSpan(p);
-  if (sp) out.push([/EU/i.test(sp) ? `EU ${sp.replace(/EU\s*/gi, '')}` : sp, 'Sizes available']);
-  return out.slice(0, 3);
-}
 
 export default async function product() {
   const root = $('[data-product]'); if (!root) return;
@@ -56,7 +47,6 @@ export default async function product() {
 
   /* ---------- stage ---------- */
   box.innerHTML = `${stageHtml({ kind: k.kind, display: k.display, base: baseHtml(k.display), cls: 'vw--pdp' })}
-    ${facts(p).length ? `<div class="pdp__facts" aria-hidden="true">${facts(p).map(([a, b], i) => `<span class="glass" style="--n:${i}"><b>${esc(a)}</b><small>${esc(b)}</small></span>`).join('')}</div>` : ''}
     <button class="pdp__nav pdp__nav--prev" type="button" data-step="-1" aria-label="Previous image"><svg><use href="#i-arrow"/></svg></button>
     <button class="pdp__nav pdp__nav--next" type="button" data-step="1" aria-label="Next image"><svg><use href="#i-arrow"/></svg></button>
     <span class="pdp__count" data-count></span>`;
@@ -258,9 +248,9 @@ function zoom(im) {
   const z = document.createElement('div');
   z.className = 'zoomer'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Zoomed image');
   z.innerHTML = `<img src="${esc(stageUrl(im.src, 1280))}" alt="${esc(im.alt || '')}"${corsAttr(im.src)}><button class="icon-btn" type="button" aria-label="Close zoom"><svg><use href="#i-close"/></svg></button>`;
-  const close = () => { z.remove(); document.body.classList.remove('is-locked'); document.removeEventListener('keydown', key); };
+  const close = () => { z.remove(); lockScroll(false); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   z.addEventListener('click', close); document.addEventListener('keydown', key);
-  document.body.appendChild(z); document.body.classList.add('is-locked');
+  document.body.appendChild(z); lockScroll(true);
   z.querySelector('button').focus();
 }

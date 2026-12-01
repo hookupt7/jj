@@ -215,3 +215,17 @@ Everything is driven by plain Shopify data, so the owner runs it from the Shopif
 - The product page glass cards now show only colourways and the size range; the card area is not rendered when empty.
 - Recently viewed removed everywhere (product + shop markup, `recent` store in `cart.js`, shop.js loader). Old
   `eos:recent:v1` localStorage is cleared on load. Related products stay.
+
+## Owner rule (t37u): nothing floating on the product photo; overlays fully cover the page
+- No badges / fact cards on the product stage, for any category (the colourways and size-range cards were deleted:
+  `facts()` in product.js, `.pdp__facts` / `.glass` CSS). Do not add labels over the photo. Shop cards keep only
+  their status flag (Sold out / Pre-order / Sale), the quick view has none.
+- Overlays (menu, search, bag, quick view, size guide modal, zoom) all go through `lockScroll()` in `core.js`: it pins
+  the body in place (iOS-safe, scroll position restored on close), stops Lenis on desktop, and sets
+  `html.has-overlay`. While that class is on, the sticky buy bar is hidden and on phones `#main`, the footer and the
+  announcement strip are `visibility: hidden`, so nothing from the page can show under an overlay (seen on iPhone
+  Chrome: "Order on WhatsApp" and footer links below the menu, search and bag). Overlays are opaque, z-index 470+,
+  and carry a 160px solid strip below the bottom edge for the browser toolbar.
+- Search with no query shows the quick links, "New in" (4 newest pieces) and "Shop by category", not a blank screen.
+- Test: `/workspace/eos-pages-tools/overlay.js [base] [tag]` (iPhone 13 + SE: menu with Shop and Help open, search,
+  bag empty and full; checks the page is hidden and nothing else is hit at the bottom edge).

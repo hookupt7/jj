@@ -51,7 +51,20 @@ export function search() {
   const input = $('#search-input'); const out = $('[data-search-results]');
   let release = null; let ctrl = null;
   const quick = `<p class="search__hint">Search by name, type or colour.</p><div class="search__quick"><a href="/shop">Everything</a><a href="/shop?sort=newest">New</a><a href="/collections">Collections</a></div>`;
-  const open = () => { box.hidden = false; box.classList.add('is-open'); lockScroll(true); out.innerHTML = quick; input.value = ''; release = trapFocus(box, close); setTimeout(() => input.focus(), 30); };
+  // Empty state: quick links, then the newest pieces and the categories in the shop.
+  let start = null;
+  const startHtml = () => (start ? `${quick}${start}` : `${quick}<p class="search__mark">Enemy of Swag</p>`);
+  const loadStart = () => {
+    if (start !== null || !boot.shopifyConfigured) return;
+    start = '';
+    api('/api/products?sort=newest&per=4').then((r) => {
+      const items = (r.items || []).slice(0, 4);
+      const types = (r.facets && r.facets.types || []).slice(0, 8);
+      start = `<div class="search__start">${items.length ? `<section><h3 class="search__head">New in</h3><div class="search__new">${items.map((p) => `<a class="search__card" href="/product/${esc(p.handle)}"><span class="search__card-img">${p.images[0] ? `<img src="${esc(stageUrl(p.images[0].src, 360))}" alt="" width="180" height="225" decoding="async" loading="lazy"${corsAttr(p.images[0].src)}>` : ''}</span><span class="search__card-t">${esc(p.title)}</span><span class="search__card-p">${ngn(p.price)}</span></a>`).join('')}</div></section>` : ''}${types.length ? `<section><h3 class="search__head">Shop by category</h3><div class="search__quick">${types.map((t) => `<a href="/shop?type=${encodeURIComponent(t.name)}">${esc(t.name)}</a>`).join('')}</div></section>` : ''}</div><p class="search__mark">Enemy of Swag</p>`;
+      if (!box.hidden && !input.value.trim()) out.innerHTML = startHtml();
+    }).catch(() => { start = null; });
+  };
+  const open = () => { box.hidden = false; box.classList.add('is-open'); lockScroll(true); out.innerHTML = startHtml(); input.value = ''; release = trapFocus(box, close); loadStart(); setTimeout(() => input.focus(), 30); };
   const close = () => { box.hidden = true; box.classList.remove('is-open'); lockScroll(false); if (release) release(); release = null; };
   $$('[data-search-open]').forEach((b) => b.addEventListener('click', open));
   $$('[data-search-close]', box).forEach((b) => b.addEventListener('click', close));
@@ -59,7 +72,7 @@ export function search() {
   document.addEventListener('keydown', (e) => { if (e.key === '/' && box.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); open(); } });
   const run = debounce(async () => {
     const q = input.value.trim();
-    if (!q) { out.innerHTML = quick; return; }
+    if (!q) { out.innerHTML = startHtml(); return; }
     if (ctrl) ctrl.abort(); ctrl = new AbortController();
     try {
       const r = await api(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
