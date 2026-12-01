@@ -1,4 +1,5 @@
 'use strict';
+const { COUNTRIES } = require('../lib/countries');
 const express = require('express');
 const config = require('../config');
 const settings = require('../settings');
@@ -104,7 +105,7 @@ router.get('/shipping-returns', safe(async (req, res) => {
 }));
 router.get('/privacy', safe(async (req, res) => render(req, res, 'privacy', { title: 'Privacy' })));
 router.get('/terms', safe(async (req, res) => render(req, res, 'terms', { title: 'Terms' })));
-router.get('/checkout', safe(async (req, res) => render(req, res, 'checkout', { title: 'Checkout', robots: 'noindex' })));
+router.get('/checkout', safe(async (req, res) => render(req, res, 'checkout', { title: 'Checkout', robots: 'noindex', boot: { countries: COUNTRIES } })));
 router.get('/order/success', safe(async (req, res) => render(req, res, 'success', { title: 'Order placed', robots: 'noindex' })));
 router.get('/track', safe(async (req, res) => render(req, res, 'track', { title: 'Track your order' })));
 router.get('/wishlist', safe(async (req, res) => render(req, res, 'wishlist', { title: 'Wishlist', robots: 'noindex' })));

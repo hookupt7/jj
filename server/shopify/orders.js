@@ -3,6 +3,7 @@ const { gql, checkUserErrors, numericId } = require('./client');
 const catalog = require('./catalog');
 const { AppError } = require('../lib/errors');
 const { zoneFor, ZONE_LABELS, byCode } = require('../lib/nigeria');
+const { nameOf } = require('../lib/countries');
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 const STATUS_LABELS = { pending: 'Pending', confirmed: 'Confirmed / paid', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -45,7 +46,11 @@ async function resolveLines(lines) {
   return out;
 }
 
-function shippingFor(settings, stateCode) {
+function shippingFor(settings, stateCode, countryCode = 'NG') {
+  if (countryCode && countryCode !== 'NG') {
+    const fee = settings.shipping && settings.shipping.international;
+    return { zone: 'international', fee: fee === null || fee === undefined ? null : Number(fee), label: `International, ${nameOf(countryCode)}` };
+  }
   if (!stateCode) return { zone: null, fee: null, label: null };
   const zone = zoneFor(stateCode);
   const fee = settings.shipping[zone];
@@ -58,9 +63,9 @@ function shippingLineInput(ship) {
 }
 
 /** Totals preview incl. discount code, via draftOrderCalculate. */
-async function quote({ lines, discountCode, stateCode }, settings) {
+async function quote({ lines, discountCode, stateCode, countryCode }, settings) {
   const resolved = await resolveLines(lines);
-  const ship = shippingFor(settings, stateCode);
+  const ship = shippingFor(settings, stateCode, countryCode);
   const input = {
     lineItems: resolved.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
     presentmentCurrencyCode: 'NGN',
@@ -112,18 +117,23 @@ const splitName = (full) => {
 /** Create the Draft Order that the owner confirms on WhatsApp. */
 async function createDraftOrder(form, settings) {
   const resolved = await resolveLines(form.lines);
-  const state = byCode(form.stateCode);
-  if (!state) throw new AppError('VALIDATION', 'Choose your state.', 422, { field: 'state' });
-  const ship = shippingFor(settings, form.stateCode);
+  const country = form.countryCode || 'NG';
+  const state = country === 'NG' ? byCode(form.stateCode) : null;
+  if (country === 'NG' && !state) throw new AppError('VALIDATION', 'Choose your state.', 422, { field: 'stateCode' });
+  const ship = shippingFor(settings, form.stateCode, country);
   const { firstName, lastName } = splitName(form.fullName);
   const customerId = await findOrCreateCustomer({ firstName, lastName, email: form.email, phone: form.phone });
   const address = {
-    firstName, lastName, address1: form.address, city: form.city, provinceCode: state.code, countryCode: 'NG', phone: form.phone,
+    firstName, lastName, address1: form.address, city: form.city, countryCode: country, phone: form.phone,
+    ...(state ? { provinceCode: state.code } : {}),
+    ...(form.postalCode ? { zip: form.postalCode } : {}),
+    ...(!state && form.region ? { address2: form.region } : {}),
   };
   const noteLines = [
     form.note ? `Customer note: ${form.note}` : null,
     ship.fee === null ? `Delivery fee (${ship.label}) to be confirmed on WhatsApp.` : null,
     resolved.some((l) => l.preorder) ? 'Contains pre-order pieces.' : null,
+    country !== 'NG' ? `International delivery to ${nameOf(country)}${form.region ? ` (${form.region})` : ''}.` : null,
     'Placed on the EOS site. Payment confirmed on WhatsApp.',
   ].filter(Boolean);
   const input = {
@@ -165,7 +175,7 @@ async function createDraftOrder(form, settings) {
     shipping: ship.fee,
     shippingZone: ship.label,
     total: amount(o.totalPriceSet),
-    customer: { name: form.fullName, city: form.city, state: state.name },
+    customer: { name: form.fullName, city: form.city, state: state ? state.name : (form.region || ''), country: nameOf(country), countryCode: country },
   };
 }
 

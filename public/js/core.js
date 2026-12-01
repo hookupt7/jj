@@ -35,11 +35,17 @@ export class ApiError extends Error {
 export async function api(path, { method = 'GET', body, signal } = {}) {
   // Reads are always allowed: the server serves a marked demo catalog when Shopify is offline.
   // Writes that need Shopify still come back as 503 from the API.
-  const res = await fetch(path, {
-    method, signal, credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      method, signal, credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    throw new ApiError(0, { error: { code: 'NETWORK', message: 'Connection lost. Check your network and try again.' } });
+  }
   let data = null;
   try { data = await res.json(); } catch (_) { /* not json */ }
   if (!res.ok) throw new ApiError(res.status, data);

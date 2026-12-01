@@ -1,0 +1,127 @@
+/* =========================================================
+   EOS bag (cart drawer) + checkout. Loaded after store.css.
+   ========================================================= */
+
+/* header badge */
+.badge.is-bump { animation: bagBump 0.6s var(--ease); }
+@keyframes bagBump { 0% { transform: scale(1); } 30% { transform: scale(1.55); background: var(--blood-hi); box-shadow: 0 0 0 6px rgba(214, 20, 48, 0.18); } 100% { transform: scale(1); } }
+
+/* drawer shell */
+.drawer__panel { box-shadow: -30px 0 80px rgba(0, 0, 0, 0.6); }
+.drawer__panel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(180deg, transparent, var(--blood) 30%, var(--blood) 70%, transparent); opacity: 0; transition: opacity 0.8s var(--ease) 0.2s; pointer-events: none; }
+.drawer.is-open .drawer__panel::before { opacity: 0.8; }
+.drawer__head { position: relative; }
+.drawer__head::after { content: ""; position: absolute; left: var(--gut); right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, var(--blood), transparent 60%); transform: scaleX(0); transform-origin: left; transition: transform 0.9s var(--ease) 0.15s; }
+.drawer.is-open .drawer__head::after { transform: none; }
+.drawer__foot { transition: opacity 0.4s var(--ease); }
+.drawer:not(.is-open) .drawer__foot { opacity: 0; }
+
+/* line items */
+#cart-drawer .line-item { position: relative; overflow: hidden; transition: height 0.38s var(--ease), padding 0.38s var(--ease), opacity 0.3s, transform 0.38s var(--ease), border-color 0.3s; }
+#cart-drawer .line-item__media { display: block; overflow: hidden; background: #0b0909; }
+#cart-drawer .line-item__img { transition: transform 0.6s var(--ease); }
+#cart-drawer .line-item__media:hover .line-item__img { transform: scale(1.05); }
+.is-enter .line-item { animation: bagIn 0.7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 140ms); }
+@keyframes bagIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.line-item.is-new::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 20%, rgba(176, 0, 26, 0.28) 50%, transparent 80%); transform: translateX(-100%); animation: bagSweep 1.2s var(--ease) 0.35s both; }
+.line-item.is-new::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px; background: var(--blood-hi); animation: bagMark 1.8s var(--ease) 0.3s both; }
+@keyframes bagSweep { to { transform: translateX(100%); } }
+@keyframes bagMark { 0% { opacity: 0; transform: scaleY(0); } 25% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.line-item.is-leaving { opacity: 0; transform: translateX(40px); padding-top: 0 !important; padding-bottom: 0 !important; border-color: transparent; }
+.line-item.is-off .line-item__img { filter: grayscale(1) brightness(0.6); }
+.line-item__row { gap: 12px; }
+.line-item__row .text-btn { margin-left: auto; }
+.line-item__each { color: var(--ash-2); font-size: var(--fs-xs); letter-spacing: 0.06em; white-space: nowrap; }
+.line-item__warn { animation: bagIn 0.5s var(--ease) both; }
+.qty { transition: border-color 0.3s; }
+.qty:focus-within, .qty:hover { border-color: var(--bone-2); }
+.qty button { width: 38px; transition: color 0.2s, background-color 0.2s; }
+.qty button:active { background: rgba(176, 0, 26, 0.25); }
+.qty button[disabled] { opacity: 0.3; pointer-events: none; }
+.qty output.is-tick { animation: bagTick 0.35s var(--ease); }
+@keyframes bagTick { 0% { transform: translateY(-40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* undo */
+.bag-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--line-2); border-left: 2px solid var(--blood); background: var(--ink-3); font-size: var(--fs-s); color: var(--bone-2); animation: bagIn 0.45s var(--ease) both; transition: opacity 0.3s, transform 0.3s; }
+.bag-undo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bag-undo .text-btn { color: var(--bone); border-color: var(--blood); flex: none; }
+.bag-undo.is-out { opacity: 0; transform: translateY(-6px); }
+
+/* foot */
+.bag__cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-left: 22px; padding-right: 22px; }
+.bag__cta .spin { display: none; }
+.bag__cta.is-busy .bag__cta-t { display: none; }
+.bag__cta.is-busy .spin { display: block; }
+.bag__cta-t { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; opacity: 0.92; }
+.bag__cta[disabled] { justify-content: center; }
+.bag__wa { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: var(--bone-2); font: 500 var(--fs-xs)/1 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+.bag__wa svg { width: 15px; height: 15px; color: #4fce5d; }
+.bag__wa span { border-bottom: 1px solid transparent; padding: 3px 0; transition: border-color 0.3s; }
+.bag__wa:hover span { border-color: var(--blood); }
+[data-bag-sub] { font-variant-numeric: tabular-nums; }
+
+/* empty */
+.bag-empty { display: grid; justify-items: center; text-align: center; padding: 64px 8px 40px; }
+.bag-empty p { margin: 26px 0 10px; }
+.bag-empty__sub { display: block; max-width: 30ch; margin-bottom: 30px; color: var(--ash); font-size: var(--fs-s); line-height: 1.6; }
+.bag-empty__sigil { width: 112px; height: 112px; fill: none; stroke: var(--blood); stroke-width: 0.8; opacity: 0.85; animation: sigilTurn 60s linear infinite; }
+.bag-empty__sigil * { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sigilDraw 2.2s var(--ease) forwards; }
+.bag-empty__sigil circle:nth-child(2) { animation-delay: 0.25s; stroke: var(--ash-2); }
+.bag-empty__sigil path { animation-delay: 0.5s; }
+@keyframes sigilDraw { to { stroke-dashoffset: 0; } }
+@keyframes sigilTurn { to { transform: rotate(360deg); } }
+
+/* ---------- checkout ---------- */
+.summary__code input { font-size: 16px; } /* iOS zooms on inputs under 16px */
+.co-mini { display: none; }
+@media (max-width: 999px) {
+  .co-mini { display: block; margin: -12px 0 30px; border: 1px solid var(--line-2); background: var(--ink-2); }
+  .co-mini__bar { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 16px; font: 500 var(--fs-xs)/1 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone-2); }
+  .co-mini__bar b { font: 600 var(--fs-m)/1 var(--f-ui); letter-spacing: 0.02em; color: var(--bone); font-variant-numeric: tabular-nums; }
+  .co-mini__bar svg { width: 12px; height: 12px; margin-left: 8px; transition: transform 0.4s var(--ease); color: var(--blood-hi); }
+  .co-mini.is-open .co-mini__bar svg { transform: rotate(45deg); }
+  .co-mini__body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease); }
+  .co-mini.is-open .co-mini__body { grid-template-rows: 1fr; }
+  .co-mini__inner { overflow: hidden; padding: 0 16px; }
+  .co-mini__inner .line-item { grid-template-columns: 56px 1fr; padding: 12px 0; }
+  .co-mini__inner .line-item__img { width: 56px; }
+  .co-mini__inner .line-item:last-child { border-bottom: 0; }
+}
+.checkout__form fieldset, .summary { animation: coIn 0.8s var(--ease) both; }
+.checkout__form fieldset:nth-child(2) { animation-delay: 0.08s; }
+.checkout__form fieldset:nth-child(3) { animation-delay: 0.16s; }
+.summary { animation-delay: 0.12s; }
+@keyframes coIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.field.is-invalid { animation: coShake 0.4s var(--ease); }
+@keyframes coShake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.field__hint { color: var(--ash-2); font-size: var(--fs-xs); letter-spacing: 0.04em; }
+.co-place { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-left: 22px; padding-right: 22px; }
+.co-place .spin { display: none; }
+.co-place.is-busy .spin { display: block; }
+.co-place.is-busy .co-place__t { display: none; }
+.co-place__t { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+.co-secure { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; color: var(--ash-2); font-size: var(--fs-xs); letter-spacing: 0.08em; }
+.co-fallback { margin-top: 16px; padding: 18px; border: 1px solid var(--line-2); border-left: 2px solid var(--blood); background: var(--ink-2); animation: coIn 0.5s var(--ease) both; }
+.co-fallback p { margin: 0 0 14px; color: var(--bone-2); font-size: var(--fs-s); }
+.co-fallback .btn { width: 100%; }
+.summary__totals .is-total dd { font-variant-numeric: tabular-nums; }
+.summary .line-item.is-off { outline: 1px solid var(--blood); outline-offset: -1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-enter .line-item, .line-item.is-new::after, .line-item.is-new::before, .bag-empty__sigil, .bag-empty__sigil *, .checkout__form fieldset, .summary, .badge.is-bump { animation: none !important; stroke-dashoffset: 0; }
+}
+.field[hidden] { display: none; }
+.checkout .bag-empty h2 { margin: 26px 0 10px; font: 500 1.4rem/1.2 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.checkout .bag-empty p { color: var(--ash); margin: 0 0 28px; }
+.bag-empty__sigil { transform-box: fill-box; transform-origin: 50% 50%; }
+.drawer__foot:empty { display: none; }
+.co-mini__bar > span { display: inline-flex; align-items: center; }
+@media (max-width: 999px) { .co-mini { margin: -8px 0 8px; } }
+.success__cta { margin: 6px 0 28px; animation: coIn 0.8s var(--ease) 0.2s both; }
+.form-msg .text-btn { color: var(--bone); border-color: var(--blood); margin-left: 6px; }
+/* touch screens keep :hover after a tap; keep the bag + checkout buttons blood red */
+@media (hover: none) {
+  .co-place:hover::before, .bag__cta:hover::before, .success__cta:hover::before { transform: scaleX(0); }
+  .co-place:hover, .bag__cta:hover, .success__cta:hover { color: var(--bone); border-color: var(--blood); }
+  .co-place:active, .bag__cta:active, .success__cta:active { background: var(--blood-hi); }
+}

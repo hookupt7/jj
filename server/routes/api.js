@@ -10,6 +10,7 @@ const v = require('../lib/validate');
 const { ah, AppError } = require('../lib/errors');
 const rateLimit = require('../lib/rateLimit');
 const { STATES } = require('../lib/nigeria');
+const { COUNTRY_CODES } = require('../lib/countries');
 const { cutout } = require('../lib/cutout');
 
 const router = express.Router();
@@ -123,13 +124,19 @@ router.post('/cart/validate', formLimiter, ah(async (req, res) => {
   res.json({ lines: out });
 }));
 
+const countryParam = (x) => {
+  const c = String(x || 'NG').toUpperCase();
+  if (!COUNTRY_CODES.has(c)) throw new AppError('VALIDATION', 'Choose your country.', 422, { field: 'countryCode' });
+  return c;
+};
 const discountParam = (x) => v.str(x, 'discount code', { max: 60, pattern: /^[A-Za-z0-9_\-]+$/ });
 
 router.post('/checkout/quote', formLimiter, ah(async (req, res) => {
   const s = await settings.get();
   const b = req.body || {};
-  const stateCode = b.stateCode ? v.oneOf(b.stateCode, 'state', STATES.map((x) => x.code)) : null;
-  res.json(await orders.quote({ lines: b.lines, discountCode: discountParam(b.discountCode), stateCode }, s));
+  const countryCode = countryParam(b.countryCode);
+  const stateCode = countryCode === 'NG' && b.stateCode ? v.oneOf(b.stateCode, 'state', STATES.map((x) => x.code)) : null;
+  res.json(await orders.quote({ lines: b.lines, discountCode: discountParam(b.discountCode), stateCode, countryCode }, s));
 }));
 
 router.post('/checkout', checkoutLimiter, ah(async (req, res) => {
@@ -137,11 +144,16 @@ router.post('/checkout', checkoutLimiter, ah(async (req, res) => {
   const s = await settings.get();
   const b = req.body || {};
   if (b.website) throw new AppError('VALIDATION', 'Rejected.', 422); // honeypot
+  const countryCode = countryParam(b.countryCode);
+  const ng = countryCode === 'NG';
   const form = {
     fullName: v.str(b.fullName, 'full name', { required: true, min: 3, max: 80 }),
-    phone: v.phoneNG(b.phone),
+    phone: v.phoneAny(b.phone, 'phone', { country: countryCode }),
     email: v.email(b.email),
-    stateCode: v.oneOf(b.stateCode, 'state', STATES.map((x) => x.code)),
+    countryCode,
+    stateCode: ng ? v.oneOf(b.stateCode, 'stateCode', STATES.map((x) => x.code)) : null,
+    region: ng ? '' : v.str(b.region, 'state / region', { max: 60 }),
+    postalCode: v.str(b.postalCode, 'postcode', { max: 12 }),
     city: v.str(b.city, 'city', { required: true, max: 60 }),
     address: v.str(b.address, 'address', { required: true, min: 6, max: 200 }),
     note: v.str(b.note, 'note', { max: 500 }),
@@ -181,7 +193,8 @@ router.post('/notify', formLimiter, ah(async (req, res) => {
 router.post('/orders/track', trackLimiter, ah(async (req, res) => {
   const b = req.body || {};
   const num = v.str(b.orderNumber, 'order number', { required: true, max: 20 });
-  const phone = v.phoneNG(b.phone);
+  const raw = String(b.phone || '');
+  const phone = /^\s*(\+|00)/.test(raw) && !/^\s*(\+|00)\s*234/.test(raw) ? v.phoneAny(raw) : v.phoneNG(raw);
   res.json({ order: await orders.track(num, phone) });
 }));
 

@@ -32,6 +32,17 @@ const v = {
     if (!/^[789]\d{9}$/.test(d)) bad(field, 'Enter a valid Nigerian phone number');
     return '+234' + d;
   },
+  // Any country: + and 7-15 digits (E.164). Nigerian local formats are accepted too.
+  phoneAny(val, field = 'phone', { required = true, country = '' } = {}) {
+    const raw = v.str(val, field, { max: 24, required });
+    if (!raw) return '';
+    if (country === 'NG') return v.phoneNG(raw, field);
+    let d = raw.replace(/[^\d+]/g, '');
+    if (d.startsWith('00')) d = '+' + d.slice(2);
+    if (!d.startsWith('+')) bad(field, 'Add your country code, e.g. +44 7700 900123');
+    if (!/^\+[1-9]\d{6,14}$/.test(d)) bad(field, 'Enter a valid phone number with your country code');
+    return d;
+  },
   int(val, field, { min = -Infinity, max = Infinity, required = false } = {}) {
     if ((val === '' || val === undefined || val === null) && !required) return null;
     const n = Number(val);

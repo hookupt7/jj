@@ -4,22 +4,29 @@
     <h1 class="checkout__title display">Seal the pact</h1>
   </header>
   <div class="checkout__grid">
+    <div class="co-mini" data-co-mini>
+      <button class="co-mini__bar" type="button" aria-expanded="false" aria-controls="co-mini-body" data-co-mini-toggle><span>Your bag <span data-co-mini-count></span><svg><use href="#i-plus"/></svg></span><b data-co-mini-total></b></button>
+      <div class="co-mini__body" id="co-mini-body"><div class="co-mini__inner" data-co-mini-items></div></div>
+    </div>
     <form class="checkout__form" data-checkout-form novalidate>
       <fieldset>
         <legend><span class="num">i.</span>You</legend>
         <label class="field"><span>Full name</span><input name="fullName" autocomplete="name" required minlength="3" maxlength="80"></label>
         <div class="field-row">
-          <label class="field"><span>Phone (WhatsApp)</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000" required maxlength="20"></label>
+          <label class="field"><span>Phone (WhatsApp)</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000" required maxlength="24"><small class="field__hint" data-phone-hint>We confirm your order on this number.</small></label>
           <label class="field"><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="254"></label>
         </div>
       </fieldset>
       <fieldset>
         <legend><span class="num">ii.</span>Delivery</legend>
+        <label class="field"><span>Country</span><select name="countryCode" autocomplete="country" required data-countries></select></label>
         <div class="field-row">
-          <label class="field"><span>State</span><select name="stateCode" required data-states><option value="">Choose your state</option></select></label>
+          <label class="field" data-ng-only><span>State</span><select name="stateCode" required data-states><option value="">Choose your state</option></select></label>
+          <label class="field" data-intl-only hidden><span>State / province / region</span><input name="region" autocomplete="address-level1" maxlength="60"></label>
           <label class="field"><span>City / town</span><input name="city" autocomplete="address-level2" required maxlength="60"></label>
         </div>
         <label class="field"><span>Street address</span><input name="address" autocomplete="street-address" required minlength="6" maxlength="200" placeholder="House number, street, area, landmark"></label>
+        <label class="field" data-intl-only hidden><span>Postcode / ZIP</span><input name="postalCode" autocomplete="postal-code" maxlength="12"></label>
         <label class="field"><span>Note (optional)</span><textarea name="note" rows="3" maxlength="500" placeholder="Anything we should know"></textarea></label>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       </fieldset>
@@ -27,8 +34,10 @@
         <legend><span class="num">iii.</span>Payment</legend>
         <p class="checkout__pay" data-payment-text></p>
       </fieldset>
-      <button class="btn btn--blood btn--wide" type="submit" data-place-order><span>Place order</span></button>
+      <button class="btn btn--blood btn--wide co-place" type="submit" data-place-order><span class="co-place__l">Place order</span><span class="co-place__t" data-place-total></span><span class="spin" aria-hidden="true"></span></button>
+      <p class="co-secure">Nothing is charged on this page. Payment is confirmed with you on WhatsApp.</p>
       <p class="form-msg" data-form-msg role="alert"></p>
+      <div data-co-fallback></div>
     </form>
     <aside class="summary" aria-label="Order summary">
       <h2 class="summary__title">Your offering</h2>

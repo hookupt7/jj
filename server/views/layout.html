@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="/css/main.css?v={{v}}">
 <link rel="stylesheet" href="/css/fx.css?v={{v}}">
 <link rel="stylesheet" href="/css/store.css?v={{v}}">
+<link rel="stylesheet" href="/css/bag.css?v={{v}}">
 {{{headExtra}}}
 <script src="/js/boot.js?v={{v}}"></script>
 <script src="/js/vendor/gsap.min.js?v={{v}}" defer></script>
@@ -110,7 +111,7 @@
       <a class="site-tools__link hide-sm" href="/join" data-nav="join">Join the cult</a>
       <button class="icon-btn" type="button" data-search-open aria-label="Search"><svg><use href="#i-search"/></svg></button>
       <a class="icon-btn hide-sm" href="/wishlist" aria-label="Wishlist"><svg><use href="#i-heart"/></svg><span class="badge" data-wish-count hidden></span></a>
-      <button class="icon-btn" type="button" data-cart-open aria-label="Cart" aria-controls="cart-drawer"><svg><use href="#i-bag"/></svg><span class="badge" data-cart-count hidden></span></button>
+      <button class="icon-btn" type="button" data-cart-open aria-label="Bag" aria-controls="cart-drawer"><svg><use href="#i-bag"/></svg><span class="badge" data-cart-count hidden></span></button>
     </div>
   </div>
 </header>
@@ -159,12 +160,12 @@
   </div>
 </div>
 
-<aside class="drawer" id="cart-drawer" aria-label="Cart" hidden>
+<aside class="drawer" id="cart-drawer" aria-label="Bag" hidden>
   <div class="drawer__scrim" data-cart-close></div>
   <div class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
     <div class="drawer__head">
-      <h2 id="cart-title" class="drawer__title">Cart <span data-cart-count-text></span></h2>
-      <button class="icon-btn" type="button" data-cart-close aria-label="Close cart"><svg><use href="#i-close"/></svg></button>
+      <h2 id="cart-title" class="drawer__title">Bag <span data-cart-count-text></span></h2>
+      <button class="icon-btn" type="button" data-cart-close aria-label="Close bag"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="drawer__body" data-cart-items></div>
     <div class="drawer__foot" data-cart-foot></div>

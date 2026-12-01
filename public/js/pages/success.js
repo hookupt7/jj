@@ -8,11 +8,11 @@ export function whatsappMessage(o) {
     '',
     `Subtotal: ${ngn(o.subtotal)}`,
     o.discount ? `Discount${o.discountCode ? ` (${o.discountCode})` : ''}: -${ngn(o.discount)}` : null,
-    `Delivery (${o.shippingZone || 'my state'}): ${o.shipping === null || o.shipping === undefined ? 'to confirm' : ngn(o.shipping)}`,
+    `Delivery${o.shippingZone ? ` (${o.shippingZone})` : ''}: ${o.shipping === null || o.shipping === undefined ? 'to confirm' : ngn(o.shipping)}`,
     `Total: ${ngn(o.total)}${o.shipping === null || o.shipping === undefined ? ' + delivery' : ''}`,
     '',
     `Name: ${o.customer.name}`,
-    `Delivery to: ${o.customer.city}, ${o.customer.state}`,
+    `Delivery to: ${[o.customer.city, o.customer.state, o.customer.countryCode && o.customer.countryCode !== 'NG' ? o.customer.country : ''].filter(Boolean).join(', ')}`,
     '',
     'Please send payment details to confirm.',
   ].filter((x) => x !== null);
@@ -33,11 +33,12 @@ export default function success() {
   body.innerHTML = `
     <div class="order-no"><span>Order</span><strong>${esc(o.orderNumber)}</strong></div>
     <p class="lede">Thank you, ${esc(o.customer.name.split(' ')[0])}. Your pieces are held for you.</p>
+    <a class="btn btn--blood btn--wide success__cta" href="${waLink(whatsappMessage(o))}" target="_blank" rel="noopener"><svg class="btn__icon"><use href="#i-whatsapp"/></svg><span>Confirm on WhatsApp</span></a>
     <p>${esc(pay)}</p>
     <ol class="success__steps">
       <li><span>Tap <strong>Confirm on WhatsApp</strong>. Your order details are already written for you.</span></li>
       <li><span>We reply with payment details${o.shipping === null || o.shipping === undefined ? ' and your delivery fee' : ''}.</span></li>
-      <li><span>Once payment is confirmed, your order is packed and sent to ${esc(o.customer.city)}, ${esc(o.customer.state)}.</span></li>
+      <li><span>Once payment is confirmed, your order is packed and sent to ${esc([o.customer.city, o.customer.state, o.customer.countryCode && o.customer.countryCode !== 'NG' ? o.customer.country : ''].filter(Boolean).join(', '))}.</span></li>
     </ol>
     <dl class="totals">
       ${o.items.map((it) => `<div><dt>${it.quantity} \u00D7 ${esc(it.title)}${it.variant ? ` (${esc(it.variant)})` : ''}</dt><dd>${ngn(it.price * it.quantity)}</dd></div>`).join('')}
