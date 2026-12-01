@@ -129,3 +129,27 @@ Files: `public/js/cart.js` (bag state, drawer, WhatsApp bag message), `public/js
 - QA scripts (outside repo): `/workspace/eos-perf/qa.js <label> [base]` (WebKit iPhone 13 + SE: gate, every page,
   console errors, failed requests, overflow, overlap, meta, link check), `lh.sh <label>` (Lighthouse mobile),
   `shopchk.js`, `search.js`, `inputs.js`. Screenshots in `/workspace/eos-shots/qa-*.png`.
+
+## Product page polish (pages round)
+- Fold: on phones (<760px) the gallery thumbnails are now dots inside the stage (bottom-left), price and stock share
+  one row, sizes never wrap, and the stage height is fluid: `clamp(160px, 100vh - 404px, 300px)`. On short screens
+  (max-height 600px, e.g. iPhone SE in Safari) the glass fact cards and the category kicker hide and swatches/buttons
+  shrink a little. Verified with Playwright WebKit: Add to bag fully on the first screen for all 18 kinds plus the
+  real slides/shorts at iPhone 13 (390x664 visible) and iPhone SE (375x548 visible). Zero console errors.
+- Sizes: when every size is "EU xx" the head reads "Size · EU" and buttons show the number only (all layouts).
+- Set dressing per layout (CSS `::before/::after` on `.vw--pdp`, end of `store.css`): tops = steel rail + two soft
+  light shafts; bottoms = cutting table with a tailor's rule along the edge; footwear = arched niche behind the plinth;
+  headwear = slow dashed ring; jewellery = light cone on velvet; bags = wall/shelf line; soft goods = stitched border;
+  accessory/default = display case corner brackets. The colourway / front-and-back panel repeats the set per tile.
+- Kicker ("† Footwear / Slides") styled with a dagger and rule, visible on phones again (hidden on short screens).
+- Size guides (`sizeGuideFor` in `buy.js`, guide key per kind in `kind.js`): tops = admin size guide; bottoms = waist/hip
+  chart; footwear = EU/UK/US/foot length; headwear = head circumference; ring = US/UK/diameter; chain = length guide;
+  glove = palm chart; sock = sock size to shoe size; bag = dimensions on request; others = measurements on request.
+  All standard charts are labelled "given as a guide" and end with the WhatsApp sizing help button.
+- Guide button label follows the category (Size guide, Fit guide, Ring sizes, Length guide, Glove sizes, Sock sizes,
+  Dimensions, Measurements).
+- Test tools (outside the repo): `/workspace/eos-pages-tools/` (`devserver.js` on :3321 serving this worktree,
+  `shoot.js` fold/overlap/console check per kind at iPhone 13 + SE, `deep.js` full page + guide modal + card motion,
+  `interact.js` gallery/colour/size/add-to-bag + desktop). Screenshots: `/workspace/eos-shots/pages-*.png`.
+- Known: if the server cannot fetch a Shopify image it 302s `/api/img` to the CDN; WebKit then logs a (caught)
+  "canvas tainted" console line from `tagStageImages`. Seen once on a flaky network, not reproducible.
