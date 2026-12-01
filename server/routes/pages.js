@@ -49,7 +49,13 @@ async function shopInitial(req, collection) {
 
 router.get('/', safe(async (req, res) => {
   const s = await settings.get();
-  await render(req, res, 'home', { settings: s, data: { heroTitleLines: titleLines(s.hero.title) } });
+  const base = baseUrl(req);
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'Organization', name: 'EOS', alternateName: 'Enemy of Swag', url: `${base}/`, logo: `${base}/img/eos-logo-512.png`, sameAs: [config.contact.tiktok].filter((u) => /^https?:\/\//.test(u || '')) },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'EOS, Enemy of Swag', url: `${base}/`, potentialAction: { '@type': 'SearchAction', target: `${base}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+  ];
+  const headExtra = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+  await render(req, res, 'home', { settings: s, headExtra, data: { heroTitleLines: titleLines(s.hero.title) } });
 }));
 
 router.get('/shop', safe(async (req, res) => {
@@ -57,7 +63,7 @@ router.get('/shop', safe(async (req, res) => {
   await render(req, res, 'shop', { ...init, title: 'Shop', description: 'Shop EOS streetwear. Tees and pieces for the ones who were never interested in being understood. Delivery anywhere in Nigeria.', data: { ...init.data, heading: 'The shop', kicker: 'Shop', collectionHandle: '', collectionIntro: '' } });
 }));
 
-router.get('/collections', safe(async (req, res) => render(req, res, 'collections', { title: 'Collections' })));
+router.get('/collections', safe(async (req, res) => render(req, res, 'collections', { title: 'Collections', description: 'Every EOS collection in one place. Streetwear from Nigeria, each drop its own ritual.' })));
 
 router.get('/collections/:handle', safe(async (req, res, next) => {
   const handle = String(req.params.handle).toLowerCase();
@@ -127,19 +133,19 @@ function shippingSummary(s) {
 }
 router.get('/faq', safe(async (req, res) => {
   const s = await settings.get();
-  await render(req, res, 'faq', { settings: s, title: 'FAQ', data: { payment: s.payment.instructions, returns: s.policies.returns, shippingSummary: shippingSummary(s) } });
+  await render(req, res, 'faq', { settings: s, title: 'FAQ', description: 'How to pay, delivery across Nigeria, sizing, returns and drops. Answers to the questions EOS gets most.', data: { payment: s.payment.instructions, returns: s.policies.returns, shippingSummary: shippingSummary(s) } });
 }));
 router.get('/shipping-returns', safe(async (req, res) => {
   const s = await settings.get();
   const feeRows = Object.entries(ZONE_LABELS).map(([k, l]) => `<tr><td>${esc(l)}</td><td>${s.shipping[k] === null || s.shipping[k] === undefined ? 'Delivery fee confirmed on WhatsApp' : esc(ngn(s.shipping[k]))}</td></tr>`).join('');
   const returnsHtml = s.policies.returns.split(/\n{2,}|\r\n\r\n/).map((p) => `<p>${esc(p)}</p>`).join('');
-  await render(req, res, 'shipping-returns', { settings: s, title: 'Shipping & returns', data: { feeRows, returnsHtml, payment: s.payment.instructions, shippingNote: s.shipping.note } });
+  await render(req, res, 'shipping-returns', { settings: s, title: 'Shipping & returns', description: 'EOS delivery fees by zone, delivery times across Nigeria, and how returns and exchanges work.', data: { feeRows, returnsHtml, payment: s.payment.instructions, shippingNote: s.shipping.note } });
 }));
-router.get('/privacy', safe(async (req, res) => render(req, res, 'privacy', { title: 'Privacy' })));
-router.get('/terms', safe(async (req, res) => render(req, res, 'terms', { title: 'Terms' })));
+router.get('/privacy', safe(async (req, res) => render(req, res, 'privacy', { title: 'Privacy', description: 'What EOS collects when you order or join the list, why, and how to have it removed.' })));
+router.get('/terms', safe(async (req, res) => render(req, res, 'terms', { title: 'Terms', description: 'The terms for ordering from EOS: orders, payment, delivery, returns and pre-orders.' })));
 router.get('/checkout', safe(async (req, res) => render(req, res, 'checkout', { title: 'Checkout', robots: 'noindex', boot: { countries: COUNTRIES } })));
 router.get('/order/success', safe(async (req, res) => render(req, res, 'success', { title: 'Order placed', robots: 'noindex' })));
-router.get('/track', safe(async (req, res) => render(req, res, 'track', { title: 'Track your order' })));
+router.get('/track', safe(async (req, res) => render(req, res, 'track', { title: 'Track your order', description: 'Check the status of your EOS order with your order number and phone or email.' })));
 router.get('/wishlist', safe(async (req, res) => render(req, res, 'wishlist', { title: 'Wishlist', robots: 'noindex' })));
 
 router.get('/robots.txt', (req, res) => {

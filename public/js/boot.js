@@ -17,6 +17,13 @@
     sessionStorage.removeItem('eos:leaving');
   } catch (e) { /* storage blocked */ }
   if (reduce) d.classList.add('reduce-motion');
+  // iPhone/iPad: stop Safari zooming the page when a small form field (sort, price, size) gets focus.
+  // iOS still allows pinch-zoom with maximum-scale set, so nothing is lost for readers.
+  try {
+    var iOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var vp = document.querySelector('meta[name=viewport]');
+    if (iOS && vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+  } catch (e) { /* ignore */ }
   d.classList.add('is-loaded');
   // Never trap anyone behind the gate.
   setTimeout(function () {

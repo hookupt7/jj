@@ -103,7 +103,7 @@ async function render(req, res, page, opts = {}) {
     page,
     title,
     description: opts.description || s.seo.description,
-    canonical: base + (opts.canonicalPath || req.path),
+    canonical: (opts.status || 200) >= 400 ? '' : base + (opts.canonicalPath || req.path),
     ogImage: opts.ogImage || `${base}/img/og.jpg`,
     ogType: opts.ogType || 'website',
     robots: opts.robots || 'index, follow',

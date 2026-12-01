@@ -101,7 +101,7 @@ async function warmImages() {
       Object.values(ci).forEach((i) => { if (imgs[i] && imgs[i] !== lead) rest.push(imgs[i].src); });
     }
     const t = Date.now();
-    await prewarm(first, [540, 360, 720]);
+    await prewarm(first, [540, 360, 720, 200]);
     await prewarm([...new Set(rest)].slice(0, 80), [540]);
     console.log(`[img] prewarmed ${first.length + rest.length} images in ${Date.now() - t} ms`);
   } catch (e) { console.log('[img] prewarm skipped:', e.message); }
