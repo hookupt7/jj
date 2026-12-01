@@ -18,13 +18,43 @@ const titleLines = (t) => {
   return lines.map((l, i) => `<span class="hero__line hero__line--${i + 1}" aria-hidden="true"><span>${esc(l)}</span></span>`).join('');
 };
 
+/** First page of the shop grid, rendered into the boot data so the phone does not wait for a second
+ *  round trip to /api/products, plus preload hints for the first two card images (LCP). Only for the
+ *  default view (no filters in the URL); anything else loads through the API as before. */
+const CARD_SIZES = '(min-width:1100px) 25vw, (min-width:700px) 33vw, 50vw';
+const stageUrl = (src, w) => (/cdn\.shopify\.com|shopifycdn/.test(src || '') ? `/api/img?w=${w}&src=${encodeURIComponent(src)}` : src);
+const NO_INITIAL = { data: { tabsAttr: ' hidden', tabsHtml: '', resultCount: '' } };
+async function shopInitial(req, collection) {
+  if (Object.keys(req.query || {}).length) return NO_INITIAL;
+  try {
+    const s = await settings.get();
+    const r = await catalog.query({ q: '', type: [], size: [], colour: [], min: null, max: null, sort: 'featured', page: 1, per: 12, collection: collection || '', handles: null, available: false, sale: false }, s.featured.productHandles);
+    const items = r.items.map(catalog.card);
+    const key = new URLSearchParams({ per: 12, ...(collection ? { collection } : {}) }).toString();
+    const preload = items.slice(0, 2).map((p) => {
+      const ci = p.colourImages || {}; const c0 = (p.colours || [])[0];
+      const img = (p.images || [])[Number.isInteger(ci[c0]) ? ci[c0] : 0];
+      if (!img || !/cdn\.shopify\.com|shopifycdn/.test(img.src)) return '';
+      const set = [360, 540, 720, 960, 1280].map((w) => `${stageUrl(img.src, w)} ${w}w`).join(', ');
+      return `<link rel="preload" as="image" href="${esc(stageUrl(img.src, 720))}" imagesrcset="${esc(set)}" imagesizes="${esc(CARD_SIZES)}" fetchpriority="high">`;
+    }).join('\n');
+    // Count + category tabs in the HTML too, so nothing above the grid jumps when the script fills them in.
+    const types = (r.facets && r.facets.types) || [];
+    const tabsHtml = types.length < 2 ? '' : [['', 'All'], ...types.map((t) => [t.name, t.name])]
+      .map(([val, label]) => `<button type="button" data-tab="${esc(val)}" aria-pressed="${!val}">${esc(label)}</button>`).join('');
+    const data = { tabsAttr: tabsHtml ? '' : ' hidden', tabsHtml, resultCount: r.total ? `${r.total} piece${r.total === 1 ? '' : 's'}` : '' };
+    return { boot: { shopInitial: { key, data: { ...r, items } } }, headExtra: preload, data };
+  } catch (_) { return NO_INITIAL; }
+}
+
 router.get('/', safe(async (req, res) => {
   const s = await settings.get();
   await render(req, res, 'home', { settings: s, data: { heroTitleLines: titleLines(s.hero.title) } });
 }));
 
 router.get('/shop', safe(async (req, res) => {
-  await render(req, res, 'shop', { title: 'Shop', description: 'Shop EOS streetwear. Tees and pieces for the ones who were never interested in being understood. Delivery anywhere in Nigeria.', data: { heading: 'The shop', kicker: 'Shop', collectionHandle: '', collectionIntro: '' } });
+  const init = await shopInitial(req, '');
+  await render(req, res, 'shop', { ...init, title: 'Shop', description: 'Shop EOS streetwear. Tees and pieces for the ones who were never interested in being understood. Delivery anywhere in Nigeria.', data: { ...init.data, heading: 'The shop', kicker: 'Shop', collectionHandle: '', collectionIntro: '' } });
 }));
 
 router.get('/collections', safe(async (req, res) => render(req, res, 'collections', { title: 'Collections' })));
@@ -35,11 +65,13 @@ router.get('/collections/:handle', safe(async (req, res, next) => {
   const c = config.shopify.configured ? await tryShopify(async () => (await catalog.allCollections()).find((x) => x.handle === handle)) : null;
   if (config.shopify.configured && !c) return next(); // unknown collection -> 404 page
   const title = c ? c.title : handle.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+  const init = await shopInitial(req, handle);
   await render(req, res, 'shop', {
+    ...init,
     title: (c && c.seo && c.seo.title) || title,
     description: (c && ((c.seo && c.seo.description) || c.excerpt)) || undefined,
     ogImage: c && c.image ? c.image.src : undefined,
-    data: { heading: title, kicker: 'Collection', collectionHandle: handle, collectionIntro: c && c.excerpt ? `<p class="page-hero__lede">${esc(c.excerpt)}</p>` : '' },
+    data: { ...init.data, heading: title, kicker: 'Collection', collectionHandle: handle, collectionIntro: c && c.excerpt ? `<p class="page-hero__lede">${esc(c.excerpt)}</p>` : '' },
   });
 }));
 

@@ -5,15 +5,44 @@
 const sharp = require('sharp');
 
 const ALLOWED = /^https:\/\/(cdn\.shopify\.com|[a-z0-9-]+\.shopifycdn\.(com|net))\//i;
-const cache = new Map(); // key -> { buf, type, at }
-const MAX = 80;
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+// Memory LRU capped by bytes (a card image is ~25-55 KB), backed by a disk cache in the temp dir so
+// evicted or re-requested images never pay the Shopify fetch + keying cost again while the instance lives.
+const cache = new Map(); // key -> { buf, type, cut }
+const MAX_BYTES = 48 * 1024 * 1024;
+let bytes = 0;
 const inflight = new Map();
+const DIR = path.join(os.tmpdir(), 'eos-img-v1');
+let diskOk = true;
+try { fs.mkdirSync(DIR, { recursive: true }); } catch (_) { diskOk = false; }
+const fileFor = (key) => path.join(DIR, crypto.createHash('sha1').update(key).digest('hex') + '.webp');
 
 const remember = (key, val) => {
-  cache.set(key, val);
-  if (cache.size > MAX) cache.delete(cache.keys().next().value);
+  if (cache.has(key)) { bytes -= cache.get(key).buf.length; cache.delete(key); }
+  cache.set(key, val); bytes += val.buf.length;
+  while (bytes > MAX_BYTES && cache.size > 1) { const k = cache.keys().next().value; bytes -= cache.get(k).buf.length; cache.delete(k); }
   return val;
 };
+const recall = (key) => {
+  const hit = cache.get(key);
+  if (hit) { cache.delete(key); cache.set(key, hit); } // refresh LRU position
+  return hit;
+};
+async function fromDisk(key) {
+  if (!diskOk) return null;
+  try { const buf = await fs.promises.readFile(fileFor(key)); return buf.length ? { buf, type: 'image/webp', cut: buf[buf.length - 1] === 1 } : null; } catch (_) { return null; }
+}
+function toDisk(key, val) {
+  if (!diskOk) return;
+  // One marker byte after the WebP data records whether the background was keyed out (WebP readers ignore trailing bytes, but we strip it anyway).
+  const tmp = fileFor(key) + '.' + process.pid + '.tmp';
+  fs.promises.writeFile(tmp, Buffer.concat([val.buf, Buffer.from([val.cut ? 1 : 0])]))
+    .then(() => fs.promises.rename(tmp, fileFor(key))).catch(() => {});
+}
 
 function keyOut(data, w, h) {
   // data: RGBA. Flood from the border through light, low-chroma pixels.
@@ -90,11 +119,28 @@ async function cutout(src, width) {
   if (!ALLOWED.test(src)) { const e = new Error('Image source not allowed'); e.status = 400; throw e; }
   const w = [200, 360, 540, 720, 960, 1280].reduce((best, x) => (Math.abs(x - width) < Math.abs(best - width) ? x : best), 720);
   const key = `${src}|${w}`;
-  if (cache.has(key)) return cache.get(key);
+  const hit = recall(key);
+  if (hit) return hit;
   if (inflight.has(key)) return inflight.get(key);
-  const job = build(src, w).then((v) => remember(key, v)).finally(() => inflight.delete(key));
+  const job = (async () => {
+    const disk = await fromDisk(key);
+    if (disk) return remember(key, { ...disk, buf: disk.buf.subarray(0, disk.buf.length - 1) });
+    const v = await build(src, w);
+    toDisk(key, v);
+    return remember(key, v);
+  })().finally(() => inflight.delete(key));
   inflight.set(key, job);
   return job;
 }
 
-module.exports = { cutout };
+/** Build the images the shop grid asks for first, one at a time, so the first visitor after a deploy
+ *  gets cached cutouts instead of waiting ~1 s per image. Never throws. */
+async function prewarm(srcs, widths = [540, 360]) {
+  for (const w of widths) {
+    for (const src of srcs) {
+      try { await cutout(src, w); } catch (_) { /* skip a bad image */ }
+    }
+  }
+}
+
+module.exports = { cutout, prewarm };

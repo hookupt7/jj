@@ -6,7 +6,7 @@ const config = require('./config');
 const securityHeaders = require('./lib/security');
 const settings = require('./settings');
 const session = require('./lib/session');
-const { render } = require('./render');
+const { render, VERSION } = require('./render');
 const { sendError, AppError } = require('./lib/errors');
 
 const app = express();
@@ -24,8 +24,18 @@ const staticOpts = (maxAge) => ({ maxAge, index: false, fallthrough: true, setHe
 app.use('/media', express.static(path.join(PUBLIC, 'media'), staticOpts('30d')));
 app.use('/img', express.static(path.join(PUBLIC, 'img'), staticOpts('30d')));
 app.use('/fonts', express.static(path.join(PUBLIC, 'fonts'), { ...staticOpts('365d'), immutable: true }));
-// CSS/JS: always revalidate (ETag) so a phone never mixes old cached ES modules with new ones.
-const fresh = { index: false, fallthrough: true, etag: true, lastModified: true, setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') };
+// CSS/JS. Hashed bundle chunks (/js/app/c-<hash>.js) never change: cache for a year.
+// Files requested with the current deploy's ?v= are also immutable (the URL changes every deploy).
+// Anything else (no ?v, or an old ?v) always revalidates, so a phone never mixes old ES modules with new ones.
+const LONG = 'public, max-age=31536000, immutable';
+const fresh = {
+  index: false, fallthrough: true, etag: true, lastModified: true,
+  setHeaders: (res, file) => {
+    const req = res.req;
+    const hashed = /[\\/]js[\\/]app[\\/]c-[A-Z0-9]{8}\.js(\.map)?$/.test(file);
+    res.setHeader('Cache-Control', hashed || (req && req.query && req.query.v === VERSION) ? LONG : 'no-cache');
+  },
+};
 app.use('/css', express.static(path.join(PUBLIC, 'css'), fresh));
 app.use('/js', express.static(path.join(PUBLIC, 'js'), fresh));
 app.get('/favicon.png', (req, res) => res.sendFile(path.join(PUBLIC, 'favicon.png'), { maxAge: '30d' }));
@@ -75,12 +85,35 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(500).type('text/plain').send('Something broke in the dark. Refresh the page.');
 });
 
+// Card images (first colour of every product, then each colour's image) built ahead of the first visitor.
+async function warmImages() {
+  try {
+    const catalog = require('./shopify/catalog');
+    const { prewarm } = require('./lib/cutout');
+    const all = await catalog.allProducts();
+    const first = []; const rest = [];
+    for (const p of all) {
+      const imgs = p.images || [];
+      const ci = p.colourImages || {};
+      const c0 = (p.colours || [])[0];
+      const lead = imgs[Number.isInteger(ci[c0]) ? ci[c0] : 0];
+      if (lead) first.push(lead.src);
+      Object.values(ci).forEach((i) => { if (imgs[i] && imgs[i] !== lead) rest.push(imgs[i].src); });
+    }
+    const t = Date.now();
+    await prewarm(first, [540, 360, 720]);
+    await prewarm([...new Set(rest)].slice(0, 80), [540]);
+    console.log(`[img] prewarmed ${first.length + rest.length} images in ${Date.now() - t} ms`);
+  } catch (e) { console.log('[img] prewarm skipped:', e.message); }
+}
+
 if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`EOS listening on :${config.port} (${config.isProd ? 'production' : 'development'})`);
     if (!config.shopify.configured) console.log('  Shopify: not configured (set SHOPIFY_STORE_DOMAIN, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET)');
     if (!config.admin.configured) console.log('  Admin: disabled (set ADMIN_PASSWORD and SESSION_SECRET)');
     console.log(`  Checkout mode: ${config.checkoutMode}`);
+    if (config.shopify.configured) setTimeout(warmImages, 4000).unref();
   });
 }
 module.exports = app;

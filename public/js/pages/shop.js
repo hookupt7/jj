@@ -1,4 +1,4 @@
-import { $, $$, api, esc, ngn, colourCss, debounce, lockScroll, trapFocus, notConfigured } from '../core.js';
+import { $, $$, api, boot, esc, ngn, colourCss, debounce, lockScroll, trapFocus, notConfigured } from '../core.js';
 import { productCard, summonState, skeletonCards, bindCardSwatches, liveCards } from '../cards.js';
 import { reveals } from '../fx.js';
 import { recent } from '../cart.js';
@@ -106,7 +106,11 @@ export default function shop() {
     else grid.style.opacity = '0.4';
     if (ctrl) ctrl.abort(); ctrl = new AbortController();
     try {
-      const r = await api(`/api/products?${toQuery(st, { per: 12, ...(collection ? { collection } : {}) })}`, { signal: ctrl.signal });
+      const qs = toQuery(st, { per: 12, ...(collection ? { collection } : {}) });
+      // First paint: the server already sent the default first page in the boot data.
+      const pre = boot.shopInitial && boot.shopInitial.key === qs ? boot.shopInitial.data : null;
+      if (boot.shopInitial) boot.shopInitial = null;
+      const r = pre || await api(`/api/products?${qs}`, { signal: ctrl.signal });
       if (!facets || push === 'facets') { facets = r.facets; renderFilters(); }
       renderTabs();
       const any = facets && (facets.types.length || facets.sizes.length || facets.price.max > 0);

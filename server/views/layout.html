@@ -38,13 +38,13 @@
 
 <div id="gate" class="gate">
   <button type="button" id="hold" class="gate__hold" aria-label="Tap to enter">
-    <img class="gate__sigil" src="/img/eos-sigil.webp" alt="" width="260" height="655">
+    <img class="gate__sigil" src="/img/eos-sigil.webp" alt="" width="260" height="655" fetchpriority="high">
     <svg class="gate__ring" viewBox="0 0 260 260" aria-hidden="true">
       <circle cx="130" cy="130" r="124" fill="none" stroke="currentColor" stroke-width="2" opacity="0.25"/>
       <circle id="gate-ring" cx="130" cy="130" r="124" fill="none" stroke="currentColor" stroke-width="2" pathLength="1"/>
     </svg>
   </button>
-  <h1 class="gate__word display">EOS</h1>
+  <p class="gate__word display">EOS</p>
   <p class="gate__hint">Tap to enter</p>
   <button type="button" class="gate__skip" data-gate-skip>Enter the realm</button>
 </div>
